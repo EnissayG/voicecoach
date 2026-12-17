@@ -136,3 +136,23 @@ button.grand{min-height:52px;font-size:17px;padding:0 24px}
 @media(max-width:520px){.bilan li{grid-template-columns:28px minmax(0,1fr)}}
 textarea#repTexte{min-height:64px}
 .verdict-etape .ic,.mesure .ic,.sante .ic{flex:none}
+
+/* ---------- Progression ---------- */
+.serie{font-weight:600;font-size:18px}
+.serie .num{font-size:44px;line-height:1;margin-right:6px}
+.barres{list-style:none;margin:28px 0 0;padding:0 0 22px;display:flex;align-items:flex-end;gap:2px;height:170px}
+.barres li{position:relative;flex:1 1 0;max-width:36px;height:100%;display:flex;flex-direction:column;justify-content:flex-end;outline-offset:2px}
+.barres .b-zone{position:relative;flex:1;display:flex;align-items:flex-end;justify-content:center;border-bottom:1px solid var(--mute)}
+.barres i{display:block;width:min(70%,18px);background:var(--green);border-radius:4px 4px 0 0}
+.barres li:hover i,.barres li:focus-visible i{filter:brightness(1.15)}
+.barres .b-val{position:absolute;left:50%;transform:translateX(-50%);top:-22px;font-size:14px;white-space:nowrap}
+.barres .b-date{position:absolute;top:100%;left:50%;transform:translateX(-50%);font-size:12px;color:var(--mute);white-space:nowrap;padding-top:4px}
+.barres li:last-child .b-date{left:auto;right:0;transform:none}
+.barres li:first-child .b-date{left:0;transform:none}
+.barres .b-tip{display:none;position:absolute;bottom:100%;left:50%;transform:translate(-50%,-26px);background:var(--ink);color:var(--bg);font-size:13px;padding:5px 9px;border-radius:8px;white-space:nowrap;z-index:2}
+.barres li:first-child .b-tip,.barres li:nth-child(2) .b-tip{left:0;transform:translate(0,-26px)}
+.barres li:last-child .b-tip,.barres li:nth-last-child(2) .b-tip{left:auto;right:0;transform:translate(0,-26px)}
+.barres li:hover .b-tip,.barres li:focus-visible .b-tip{display:block}
+.cat-row{grid-template-columns:minmax(0,10em) minmax(0,1fr) 3.4em}
+.cat-row .cat-n{grid-column:1/-1;font-size:13px;margin-top:-8px}
+@media(max-width:560px){.cat-row{grid-template-columns:minmax(0,1fr) auto}.cat-row .bar{grid-column:1/-1;order:4}.cat-row .n{order:2}.cat-row .cat-n{order:5;margin-top:0}}

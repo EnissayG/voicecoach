@@ -465,9 +465,43 @@ const Routine = typeof document === "undefined" ? null : (() => {
     $("#lancerEtat").textContent = auj && auj.termine ? "Routine du jour terminée. Tu peux la refaire : ce sont les mêmes phrases toute la journée." : "";
   }
 
+  // ---------- Progression ----------
+  const dateCourte = (cle) => { const [a, m, j] = cle.split("-").map(Number); return new Date(a, m - 1, j).toLocaleDateString("fr-CA", { day: "numeric", month: "short" }); };
+  function rendreProgression() {
+    const el = $("#progression"), ses = lireSessions(), auj = R.jourCle();
+    if (!ses.some((x) => (x.etapes || []).length)) {
+      el.innerHTML = '<p class="muted">Ta série, ton indice par séance et tes fins ↘ par catégorie apparaîtront ici après ta première routine.</p>';
+      return;
+    }
+    const n = R.serie(ses, auj), barres = R.parSeance(ses, 14), cats = R.finsParCategorie(ses);
+    const faiteAuj = ses.some((x) => x.date === auj && (x.etapes || []).length);
+    el.innerHTML = `<div class="grid">
+      <div>
+        <p class="serie"><span class="num">${n}</span> jour${n > 1 ? "s" : ""} de suite</p>
+        <p class="hint">${n ? (faiteAuj ? "Routine faite aujourd'hui. À demain !" : "Fais ta routine aujourd'hui pour garder ta série.") : "Une routine par jour lance ta série."}</p>
+        <h3 style="margin-top:18px">Indice moyen par séance</h3>
+        <p class="hint">Les ${barres.length} dernière${barres.length > 1 ? "s" : ""} séance${barres.length > 1 ? "s" : ""}, sur 100.</p>
+        <ol class="barres" aria-label="Indice moyen par séance">
+          ${barres.map((b, i) => `<li tabindex="0" aria-label="${esc(dateCourte(b.date))} : ${b.indice ?? "n/d"} sur 100">
+            <span class="b-zone"><i style="height:${Math.max(2, b.indice || 0)}%"></i>${i === barres.length - 1 ? `<span class="b-val num">${b.indice ?? "–"}</span>` : ""}</span>
+            <span class="b-tip" aria-hidden="true">${esc(dateCourte(b.date))} · ${b.indice ?? "n/d"}/100</span>
+            <span class="b-date" aria-hidden="true">${i === 0 || i === barres.length - 1 ? esc(dateCourte(b.date)) : ""}</span>
+          </li>`).join("")}
+        </ol>
+      </div>
+      <div>
+        <h3>Fins ↘ par catégorie</h3>
+        <p class="hint">Part des prises dont la fin descend, toutes séances confondues.</p>
+        ${cats.length ? cats.map((c) => `<div class="histo-row cat-row"><span>${esc(c.nom)}</span><span class="bar"><i style="width:${Math.max(2, Math.round(100 * c.taux))}%"></i></span><span class="n">${Math.round(100 * c.taux)} %</span><span class="muted cat-n">${c.descend} sur ${c.total}</span></div>`).join("") : '<p class="muted">Pas encore de données.</p>'}
+      </div>
+    </div>`;
+  }
+
   function init() {
     $("#lancerRoutine").addEventListener("click", demarrer);
     majLanceur();
+    rendreProgression();
+    document.addEventListener("cv:routine", rendreProgression);
   }
   return { init, demarrer, lireSessions };
 })();
