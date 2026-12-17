@@ -4,36 +4,17 @@ new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:no
 {
 const $ = (s) => document.querySelector(s);
 const use = (n) => (window.claude && window.claude.use ? window.claude.use(n).then((x) => x, () => null) : Promise.resolve(null));
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const { esc, ICONES, decoder, Profil } = CV;
 const CALIB = "Ce matin, je me suis levé un peu plus tôt que d'habitude. J'ai pris le temps de boire mon café près de la fenêtre. Dehors, il faisait froid, mais le ciel était clair. Montréal en décembre, c'est souvent gris, alors une journée comme ça, ça fait du bien. Après, j'ai fait un peu de ménage, j'ai écouté de la musique, et j'ai pensé à ce que je voulais faire cette semaine. Rien de spécial, juste une journée calme.";
-const etat = { refHz: 128, refArt: null, histo: [], res: null, canaux: null, sr: 0, nom: "", url: null, rapport: "" };
+const etat = { refHz: null, refArt: null, histo: [], res: null, canaux: null, sr: 0, nom: "", url: null, rapport: "" };
 const LS = "coach-voix-v1";
 const lsLire = () => { try { return JSON.parse(localStorage.getItem(LS)) || {}; } catch (e) { return {}; } };
-const lsEcrire = () => { try { localStorage.setItem(LS, JSON.stringify({ refHz: etat.refHz, refArt: etat.refArt, histo: etat.histo.slice(0, 100) })); } catch (e) {} };
+const lsEcrire = () => { try { localStorage.setItem(LS, JSON.stringify({ refHz: etat.refHz || lsLire().refHz || null, refArt: etat.refArt, histo: etat.histo.slice(0, 100) })); } catch (e) {} };
 let col = null;
-
-// ---------- Icônes d'état ----------
-const ICONES = {
-  ok: '<svg class="ic" viewBox="0 0 24 24" aria-label="bien"><circle cx="12" cy="12" r="11" fill="var(--ok)"/><path d="m7 12.5 3.2 3.2L17 9" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-  moyen: '<svg class="ic" viewBox="0 0 24 24" aria-label="à surveiller"><path d="M12 2 23 21H1z" fill="var(--warn)"/><path d="M12 9v5m0 3.2v.3" stroke="#1a1200" stroke-width="2.4" stroke-linecap="round"/></svg>',
-  mal: '<svg class="ic" viewBox="0 0 24 24" aria-label="à corriger"><circle cx="12" cy="12" r="11" fill="var(--bad)"/><path d="m8 8 8 8m0-8-8 8" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>',
-  info: '<svg class="ic" viewBox="0 0 24 24" aria-label="info"><circle cx="12" cy="12" r="11" fill="var(--mute)"/><path d="M12 11v6m0-10v.3" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>',
-};
 
 const dire = (m) => { $("#status").textContent = m; };
 
 // ---------- Analyse ----------
-async function decoder(blob) {
-  const AC = window.AudioContext || window.webkitAudioContext;
-  const ctx = new AC();
-  const buf = await blob.arrayBuffer();
-  const audio = await new Promise((ok, ko) => { const p = ctx.decodeAudioData(buf, ok, ko); if (p && p.then) p.then(ok, ko); });
-  const canaux = [];
-  for (let c = 0; c < audio.numberOfChannels; c++) canaux.push(audio.getChannelData(c));
-  ctx.close && ctx.close();
-  return { canaux, sr: audio.sampleRate };
-}
-
 async function traiter(blob, nom) {
   dire("Analyse en cours…");
   try {
@@ -51,14 +32,14 @@ async function traiter(blob, nom) {
 
 function analyser(sauver) {
   try {
-    const res = analyserSignal(etat.canaux, etat.sr, { refHz: etat.refHz, refArt: etat.refArt, texte: $("#texte").value });
+    const res = analyserSignal(etat.canaux, etat.sr, { refHz: etat.refHz || undefined, refArt: etat.refArt || undefined, texte: $("#texte").value });
     etat.res = res;
     const d = new Date();
     etat.rapport = rapportTexte(res, { nom: etat.nom, date: d.toLocaleString("fr-CA", { dateStyle: "medium", timeStyle: "short" }) });
     afficher(res);
     dire("");
     $("#reanalyse").hidden = false;
-    if (sauver) sauverAnalyse(res, d);
+    if (sauver) { sauverAnalyse(res, d); document.dispatchEvent(new CustomEvent("cv:analyse")); }
   } catch (e) { dire(e.message || "Analyse impossible."); }
 }
 
@@ -168,26 +149,40 @@ function rendreHisto() {
 }
 
 // ---------- Voix posée ----------
+// La référence vient du profil de calibration (js/calibration.js). Sans profil : « non calibrée »,
+// et la partie hauteur de l'indice n'est pas notée.
+function afficherRef() {
+  $("#refLabel").textContent = etat.refHz ? "Voix posée" : "Voix posée : non calibrée";
+  const inp = $("#refHz");
+  if (document.activeElement !== inp) inp.value = etat.refHz || "";
+}
+function appliquerProfil() {
+  const p = Profil.lire();
+  etat.refHz = p ? p.refHz : null;
+  etat.refArt = p && p.refArt ? p.refArt : null;
+  afficherRef();
+}
 async function sauverProfil() {
   if (col) { try { await col.doc("profil").set({ kind: "profil", refHz: etat.refHz, refArt: etat.refArt }); } catch (e) {} }
   else lsEcrire();
 }
+document.addEventListener("cv:profil", () => {
+  appliquerProfil();
+  sauverProfil();
+  if (etat.canaux) analyser(false);
+});
 let attente;
 $("#refHz").addEventListener("input", () => {
   const v = +$("#refHz").value;
   if (!(v >= 60 && v <= 350)) return;
-  etat.refHz = v;
   clearTimeout(attente);
-  attente = setTimeout(() => { sauverProfil(); if (etat.canaux) analyser(false); }, 700);
+  attente = setTimeout(() => Profil.corriger({ refHz: Math.round(v) }), 700);
 });
 $("#calibrer").addEventListener("click", () => {
   if (!etat.res) return;
-  etat.refHz = Math.round(etat.res.hauteur.medianeHz);
-  etat.refArt = Math.round(etat.res.debit.articulationAcoustique * 100) / 100;
-  $("#refHz").value = etat.refHz;
-  sauverProfil();
-  analyser(false);
-  dire(`Voix posée réglée à ${etat.refHz} Hz.`);
+  const refHz = Math.round(etat.res.hauteur.medianeHz);
+  Profil.corriger({ refHz, refArt: Math.round(etat.res.debit.articulationAcoustique * 100) / 100 });
+  dire(`Voix posée réglée à ${refHz} Hz.`);
 });
 
 // ---------- Entrées ----------
@@ -200,8 +195,7 @@ drop.addEventListener("dragleave", () => drop.classList.remove("over"));
 drop.addEventListener("drop", (e) => { e.preventDefault(); drop.classList.remove("over"); const f = e.dataTransfer.files[0]; if (f) traiter(f, f.name); });
 
 // Enregistrement direct, quand le navigateur le permet
-const fp = document.permissionsPolicy || document.featurePolicy;
-const micOk = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder) && !(fp && fp.allowsFeature && !fp.allowsFeature("microphone"));
+const micOk = CV.micOk;
 if (micOk) { $("#rec").hidden = false; $("#recHint").hidden = false; }
 let rec = null, flux = null, raf = 0, minuteur = 0;
 $("#rec").addEventListener("click", async () => {
@@ -301,8 +295,11 @@ S'il progresse par rapport aux prises précédentes, dis-le. Si une mesure sembl
       for (const d of snap.docs) {
         const v = d.data();
         if (v.kind === "profil") {
-          if (v.refHz && v.refHz !== etat.refHz) { etat.refHz = v.refHz; $("#refHz").value = v.refHz; }
-          etat.refArt = v.refArt || null;
+          if (v.refHz && v.refHz !== etat.refHz) {
+            const p = Profil.lire();
+            if (p) Profil.corriger({ refHz: v.refHz, refArt: v.refArt || p.refArt || null });
+            else { etat.refHz = v.refHz; etat.refArt = v.refArt || null; afficherRef(); }
+          }
         } else if (v.kind === "analyse") histo.push(v);
       }
       etat.histo = histo;
@@ -314,9 +311,9 @@ S'il progresse par rapport aux prises précédentes, dis-le. Si une mesure sembl
 
 // ---------- Démarrage ----------
 const sauve = lsLire();
-if (sauve.refHz) { etat.refHz = sauve.refHz; $("#refHz").value = sauve.refHz; }
-if (sauve.refArt) etat.refArt = sauve.refArt;
+appliquerProfil();
 if (Array.isArray(sauve.histo)) etat.histo = sauve.histo;
 rendreHisto();
+window.CoachVoix = { etat, analyser };
 if (!micOk) $("#dropHint").textContent = "Enregistre un mémo vocal (Dictaphone, Audacity…), puis importe-le ou glisse-le ici.";
 }

@@ -1,0 +1,166 @@
+// Outils partagés par l'interface, la calibration et la routine : stockage, profil de voix,
+// décodage audio, enregistrement au micro et widget « prise » (enregistrer ou importer).
+const CV = (() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  const ICONES = {
+    ok: '<svg class="ic" viewBox="0 0 24 24" aria-label="bien"><circle cx="12" cy="12" r="11" fill="var(--ok)"/><path d="m7 12.5 3.2 3.2L17 9" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    moyen: '<svg class="ic" viewBox="0 0 24 24" aria-label="à surveiller"><path d="M12 2 23 21H1z" fill="var(--warn)"/><path d="M12 9v5m0 3.2v.3" stroke="#1a1200" stroke-width="2.4" stroke-linecap="round"/></svg>',
+    mal: '<svg class="ic" viewBox="0 0 24 24" aria-label="à corriger"><circle cx="12" cy="12" r="11" fill="var(--bad)"/><path d="m8 8 8 8m0-8-8 8" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>',
+    info: '<svg class="ic" viewBox="0 0 24 24" aria-label="info"><circle cx="12" cy="12" r="11" fill="var(--mute)"/><path d="M12 11v6m0-10v.3" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>',
+  };
+
+  // ---------- Stockage local (toujours dans un try/catch) ----------
+  const lire = (cle, defaut) => {
+    try { const v = JSON.parse(localStorage.getItem(cle)); return v === null || v === undefined ? defaut : v; } catch (e) { return defaut; }
+  };
+  const ecrire = (cle, v) => { try { localStorage.setItem(cle, JSON.stringify(v)); return true; } catch (e) { return false; } };
+
+  // ---------- Profil de voix posée ----------
+  const Profil = {
+    CLE: "coach-voix-profil-v1",
+    CLE_HISTO: "coach-voix-calibrations-v1",
+    lire() { const p = lire(this.CLE, null); return p && typeof p === "object" && p.refHz >= 60 && p.refHz <= 350 ? p : null; },
+    // Remplace le profil. Une calibration complète est aussi ajoutée à l'historique.
+    ecrire(p, { historique = false } = {}) {
+      ecrire(this.CLE, p);
+      if (historique) {
+        const h = this.historique();
+        h.unshift(p);
+        ecrire(this.CLE_HISTO, h.slice(0, 50));
+      }
+      document.dispatchEvent(new CustomEvent("cv:profil", { detail: p }));
+    },
+    // Correction à la main, ou « Utiliser comme voix posée » : garde le reste du profil.
+    corriger(champs) {
+      const p = Object.assign({}, this.lire() || { date: new Date().toISOString(), prises: [] }, champs, { corrigeLe: new Date().toISOString() });
+      this.ecrire(p);
+    },
+    historique() { const h = lire(this.CLE_HISTO, []); return Array.isArray(h) ? h : []; },
+    // Ancienne valeur, pour l'afficher à côté de la nouvelle : profil, sinon réglage de l'ancienne version, sinon 128 Hz.
+    ancienneRef() {
+      const p = this.lire();
+      if (p) return p.refHz;
+      const v = lire("coach-voix-v1", {});
+      return v && v.refHz >= 60 && v.refHz <= 350 ? v.refHz : 128;
+    },
+  };
+
+  // ---------- Audio ----------
+  async function decoder(blob) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    const ctx = new AC();
+    const buf = await blob.arrayBuffer();
+    const audio = await new Promise((ok, ko) => { const p = ctx.decodeAudioData(buf, ok, ko); if (p && p.then) p.then(ok, ko); });
+    const canaux = [];
+    for (let c = 0; c < audio.numberOfChannels; c++) canaux.push(audio.getChannelData(c));
+    ctx.close && ctx.close();
+    return { canaux, sr: audio.sampleRate };
+  }
+
+  const fp = document.permissionsPolicy || document.featurePolicy;
+  let micOk = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder) && !(fp && fp.allowsFeature && !fp.allowsFeature("microphone"));
+
+  // Démarre un enregistrement. Retourne { arreter(), fini: Promise<Blob> }.
+  async function enregistrer({ maxS = 60, surNiveau } = {}) {
+    const flux = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    const morceaux = [], rec = new MediaRecorder(flux);
+    const AC = window.AudioContext || window.webkitAudioContext, ctx = new AC(), an = ctx.createAnalyser();
+    ctx.createMediaStreamSource(flux).connect(an);
+    const buf = new Float32Array(an.fftSize);
+    let raf = 0;
+    const boucle = () => { an.getFloatTimeDomainData(buf); let m = 0; for (const v of buf) m = Math.max(m, Math.abs(v)); surNiveau && surNiveau(m); raf = requestAnimationFrame(boucle); };
+    rec.ondataavailable = (e) => e.data.size && morceaux.push(e.data);
+    const fini = new Promise((ok) => {
+      rec.onstop = () => {
+        cancelAnimationFrame(raf); clearTimeout(minuteur);
+        flux.getTracks().forEach((t) => t.stop());
+        ctx.close && ctx.close();
+        ok(new Blob(morceaux, { type: rec.mimeType || "audio/webm" }));
+      };
+    });
+    rec.start();
+    boucle();
+    const minuteur = setTimeout(() => rec.state !== "inactive" && rec.stop(), maxS * 1000);
+    return { arreter: () => rec.state !== "inactive" && rec.stop(), fini };
+  }
+
+  const ICONE_MICRO = '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>';
+  const ICONE_IMPORT = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0-5 5m5-5 5 5M5 20h14" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+  // Widget de prise : bouton d'enregistrement (avec compte à rebours optionnel), import de fichier,
+  // vumètre et chronomètre. surAudio({ canaux, sr, blob, nom }) analyse ; s'il lance une erreur, elle est affichée.
+  function creerPrise(hote, { maxS = 60, compte = 0, libelle = "Enregistrer", surAudio }) {
+    hote.innerHTML = `<div class="prise">
+      <div class="row">
+        <button type="button" class="main p-rec"${micOk ? "" : " hidden"}>${ICONE_MICRO}<span>${esc(libelle)}</span></button>
+        <button type="button" class="p-imp">${ICONE_IMPORT}Importer</button>
+        <input type="file" class="p-fic" accept="audio/*,.m4a,.wav,.mp3,.ogg,.webm,.aac,.flac,.opus" hidden>
+      </div>
+      <div class="p-live row" hidden><div class="meter"><i></i></div><span class="num p-temps" aria-live="off">0 s</span></div>
+      <p class="status p-etat" role="status" aria-live="polite"></p>
+    </div>`;
+    const b = $(".p-rec", hote), fic = $(".p-fic", hote), live = $(".p-live", hote), etatEl = $(".p-etat", hote);
+    const lab = $("span", b);
+    let session = null, decompte = 0, chrono = 0, fait = false;
+    const dire = (m) => { etatEl.textContent = m; };
+    const repos = () => {
+      clearInterval(decompte); clearInterval(chrono); decompte = chrono = 0; session = null;
+      live.hidden = true; b.classList.remove("on");
+      lab.textContent = fait ? "Refaire la prise" : libelle;
+    };
+    async function traiter(blob, nom) {
+      dire("Analyse en cours…");
+      await new Promise((r) => setTimeout(r, 30));
+      try {
+        const { canaux, sr } = await decoder(blob);
+        await surAudio({ canaux, sr, blob, nom });
+        fait = true; dire("");
+      } catch (e) {
+        dire(e && e.message && !/decode/i.test(e.message) ? e.message : "Impossible de lire cet audio. Essaie un wav, m4a ou mp3.");
+      }
+      repos();
+    }
+    async function lancer() {
+      lab.textContent = "Arrêter"; b.classList.add("on");
+      try {
+        session = await enregistrer({ maxS, surNiveau: (m) => { $(".meter i", hote).style.width = Math.min(100, m * 140) + "%"; } });
+      } catch (e) {
+        micOk = false; b.hidden = true; repos();
+        dire("Micro refusé ou indisponible ici : importe plutôt un enregistrement.");
+        return;
+      }
+      live.hidden = false;
+      const t0 = Date.now();
+      $(".p-temps", hote).textContent = "0 s";
+      chrono = setInterval(() => { $(".p-temps", hote).textContent = Math.floor((Date.now() - t0) / 1000) + " s"; }, 250);
+      dire("Enregistrement… appuie sur « Arrêter » quand tu as fini.");
+      const s = session;
+      const blob = await s.fini;
+      clearInterval(chrono);
+      if (session === s) { live.hidden = true; traiter(blob, "Enregistrement"); }
+    }
+    b.addEventListener("click", () => {
+      if (b.classList.contains("on") && !session) return; // micro en train de s'ouvrir
+      if (session) { session.arreter(); return; }
+      if (decompte) { repos(); dire("Annulé."); return; }
+      if (!compte) { lancer(); return; }
+      let n = compte;
+      lab.textContent = `Annuler (${n})`; dire(`Prêt… l'enregistrement commence dans ${n} s.`);
+      decompte = setInterval(() => {
+        n -= 1;
+        if (n > 0) { lab.textContent = `Annuler (${n})`; dire(`Prêt… ${n}`); return; }
+        clearInterval(decompte); decompte = 0; lancer();
+      }, 1000);
+    });
+    $(".p-imp", hote).addEventListener("click", () => fic.click());
+    fic.addEventListener("change", (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) traiter(f, f.name); });
+    return { arreter() { if (session) { const s = session; session = null; s.arreter(); } repos(); } };
+  }
+
+  // Liste de critères cochés : icône + texte (jamais la couleur seule). c = [{ ok: true|false|null, texte }]
+  const criteresHtml = (c) => `<ul class="criteres">${c.map((x) => `<li>${x.ok === null ? ICONES.info : x.ok ? ICONES.ok : ICONES.mal}<span>${esc(x.texte)}</span></li>`).join("")}</ul>`;
+
+  return { $, esc, ICONES, lire, ecrire, Profil, decoder, enregistrer, creerPrise, criteresHtml, get micOk() { return micOk; } };
+})();

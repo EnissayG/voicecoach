@@ -9,6 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%2212%22 fill=%22%2300a862%22/%3E%3Crect x=%229%22 y=%224%22 width=%226%22 height=%2211%22 rx=%223%22 fill=%22white%22/%3E%3Cpath d=%22M6 11a6 6 0 0 0 12 0M12 17v3%22 stroke=%22white%22 stroke-width=%222%22 fill=%22none%22/%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -18,9 +19,26 @@
       <h1>Coach voix</h1>
       <p class="sub">Dis une phrase, et vois tout de suite si elle sonne posée : fins de phrases, hauteur, débit, volume, tics. L'analyse se fait dans ton navigateur.</p>
     </div>
-    <label class="ref" for="refHz">Voix posée <input id="refHz" type="number" min="60" max="350" step="1" value="128" inputmode="numeric"> Hz</label>
+    <div class="refbox">
+      <label class="ref" for="refHz"><span id="refLabel">Voix posée</span> <input id="refHz" type="number" min="60" max="350" step="1" placeholder="—" inputmode="numeric"> Hz</label>
+      <div class="row refact">
+        <button id="ouvrirCalib" type="button">Calibrer ma voix posée</button>
+        <button id="microChange" type="button" class="discret">J'ai changé de micro</button>
+      </div>
+    </div>
   </div>
 </header>
+
+<div id="recal" class="band banniere" role="status" hidden>
+  <div class="wrap row">
+    <p class="raisons"></p>
+    <div class="row"><button id="recalOui" type="button" class="main">Recalibrer</button><button id="recalNon" type="button">Plus tard</button></div>
+  </div>
+</div>
+
+<section id="calib" class="band calib" aria-label="Calibration de la voix posée" hidden>
+  <div class="wrap card" id="calibCorps"></div>
+</section>
 
 <main>
 <section class="band studio">
@@ -123,6 +141,8 @@
 </main>
 
 <script src="js/analyse.js"></script>
+<script src="js/commun.js"></script>
 <script src="js/app.js"></script>
+<script src="js/calibration.js"></script>
 </body>
 </html>

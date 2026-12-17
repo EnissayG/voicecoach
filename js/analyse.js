@@ -113,6 +113,70 @@ function hauteur(y, sr2, t, db, gate, plancher = REP.plancher, plafond = REP.pla
   return st;
 }
 
+// Hauteur pour le test d'étendue vocale (sirène, notes tenues). Même YIN que hauteur(), mais de 50 à 800 Hz
+// et SANS correction d'octave ni filtre autour de la médiane (une sirène couvre deux octaves ou plus).
+// À la place : lissage médian sur 5 trames, coupure à tout saut de plus de 4 demi-tons entre deux trames
+// consécutives, puis rejet des bribes voisées de moins de 100 ms. hauteur() et analyserSignal sont inchangés.
+function hauteurEtendue(canaux, sr) {
+  const x = choisirCanal(canaux);
+  const { y, sr2 } = sousEchantillonner(x, sr);
+  const { t, db } = volume(y, sr2);
+  if (t.length < 20) throw new Error("Enregistrement trop court.");
+  const gate = seuilParole(db) - 10, plancher = 50, plafond = 800;
+  const tauMin = Math.max(2, Math.floor(sr2 / plafond)), tauMax = Math.ceil(sr2 / plancher);
+  const W = Math.round(0.032 * sr2);
+  const d = new Float64Array(tauMax + 2), cm = new Float64Array(tauMax + 2);
+  const brut = new Array(t.length).fill(NaN);
+  for (let k = 0; k < t.length; k++) {
+    if (db[k] < gate) continue;
+    const s = Math.round(t[k] * sr2 - (W + tauMax) / 2);
+    if (s < 0 || s + W + tauMax + 1 >= y.length) continue;
+    for (let tau = 1; tau <= tauMax + 1; tau++) {
+      let sum = 0;
+      for (let j = 0; j < W; j++) { const v = y[s + j] - y[s + j + tau]; sum += v * v; }
+      d[tau] = sum;
+    }
+    let run = 0;
+    for (let tau = 1; tau <= tauMax + 1; tau++) { run += d[tau]; cm[tau] = run > 0 ? d[tau] * tau / run : 1; }
+    let tau = -1;
+    for (let q = tauMin; q <= tauMax; q++) {
+      if (cm[q] < 0.15) { while (q + 1 <= tauMax && cm[q + 1] < cm[q]) q++; tau = q; break; }
+    }
+    if (tau < 0) {
+      let best = tauMin;
+      for (let q = tauMin; q <= tauMax; q++) if (cm[q] < cm[best]) best = q;
+      if (cm[best] < 0.25) tau = best; else continue;
+    }
+    let tp = tau;
+    const a = cm[tau - 1], b = cm[tau], c = cm[tau + 1], den = a - 2 * b + c;
+    if (den > 0) tp = tau + 0.5 * (a - c) / den;
+    const f = sr2 / tp;
+    if (f >= plancher && f <= plafond) brut[k] = hzVersSt(f);
+  }
+  // lissage médian (5 trames) à l'intérieur de chaque passage voisé : corrige les trames isolées
+  const st = brut.slice();
+  for (let i = 0; i < brut.length;) {
+    if (Number.isNaN(brut[i])) { i++; continue; }
+    let j = i;
+    while (j < brut.length && !Number.isNaN(brut[j])) j++;
+    const seg = brut.slice(i, j);
+    for (let q = i; q < j; q++) st[q] = mediane(seg.slice(Math.max(0, q - i - 2), q - i + 3));
+    i = j;
+  }
+  // continuité : un saut de plus de 4 demi-tons coupe le passage ; on rejette les bribes de moins de 100 ms
+  const garder = new Array(st.length).fill(false);
+  let deb = -1;
+  const fermer = (fin) => { if (deb >= 0 && fin - deb >= 10) for (let q = deb; q < fin; q++) garder[q] = true; deb = -1; };
+  for (let k = 0; k < st.length; k++) {
+    if (Number.isNaN(st[k])) { fermer(k); continue; }
+    if (deb >= 0 && Math.abs(st[k] - st[k - 1]) > 4) fermer(k);
+    if (deb < 0) deb = k;
+  }
+  fermer(st.length);
+  const out = st.map((v, k) => (garder[k] ? v : NaN));
+  return { t, st: out, hz: out.map((v) => (Number.isNaN(v) ? NaN : stVersHz(v))) };
+}
+
 function segmenter(t, db, seuil, pauseMin, sonMin = 0.08) {
   const blocs = [];
   let deb = -1;
@@ -300,6 +364,10 @@ function analyserSignal(canaux, sr, opts = {}) {
     pauses: { nombre: pauses.filter((p) => p !== null).length, moyenne: pauses.some((p) => p !== null) ? moyenne(pauses.filter((p) => p !== null)) : null },
     phrases, ignores, texte: tx, courbes: { t, st, db, seuil },
   };
+  // Valeur déjà calculée, exposée telle quelle : la pause après le premier énoncé (la décision),
+  // quand il y a au moins deux énoncés.
+  const enonces = phrases.filter((p) => p.finEnonce);
+  res.pauseDecision = enonces.length >= 2 ? enonces[0].pauseApres : null;
   res.score = calculerScore(res);
   return res;
 }
@@ -380,5 +448,5 @@ function rapportTexte(res, meta = {}) {
   return L.join("\n");
 }
 
-if (typeof module !== "undefined") module.exports = { REP, analyserSignal, analyserTexte, rapportTexte, resume, stVersHz, hzVersSt, EXERCICES, CONSEILS, fr, FL };
+if (typeof module !== "undefined") module.exports = { REP, analyserSignal, analyserTexte, rapportTexte, resume, stVersHz, hzVersSt, EXERCICES, CONSEILS, fr, FL, hauteurEtendue, centile, mediane, moyenne };
 

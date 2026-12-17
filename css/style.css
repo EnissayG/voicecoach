@@ -75,3 +75,39 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
 .note{font-size:14px;color:var(--mute);max-width:75ch}
 textarea.copie{min-height:160px;font-size:14px;margin-top:10px}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+
+/* ---------- En-tête : voix posée et calibration ---------- */
+.refbox{display:grid;gap:8px;justify-items:start}
+.refact{gap:6px}
+button.discret{border-color:transparent;background:transparent;color:var(--mute);text-decoration:underline;text-underline-offset:3px;padding:0 10px}
+.banniere{background:var(--mist);padding-block:14px}
+.banniere .wrap{justify-content:space-between}
+.banniere .raisons{max-width:70ch}
+
+/* ---------- Calibration et prises ---------- */
+.calib{background:var(--band)}
+.calib .card{display:grid;gap:12px}
+.calib-tete{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.calib-tete h2{margin:0}
+.progres{height:8px;background:var(--line);border-radius:4px;overflow:hidden}
+.progres i{display:block;height:100%;background:var(--green);transition:width .3s}
+.consigne{background:var(--mist);border-radius:12px;padding:12px 14px}
+.alire{margin:0;padding:14px 16px;border-left:4px solid var(--green);background:var(--band);border-radius:0 12px 12px 0;font-size:17px;line-height:1.65}
+.prise{display:grid;gap:8px}
+.prise .meter{width:min(220px,60%)}
+.prise .p-rec.on{background:var(--bad);border-color:var(--bad);color:#fff}
+.prise .num{min-width:3em}
+.mesure{display:flex;gap:8px;align-items:flex-start}
+.sante{display:flex;gap:10px;align-items:flex-start;border:2px solid var(--warn);border-radius:12px;padding:12px 14px}
+.sous-prise{border-top:1px solid var(--line);padding-top:12px;display:grid;gap:8px}
+.nav{justify-content:flex-end;margin-top:6px}
+.gros{font-size:20px}
+.criteres{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.criteres li{display:grid;grid-template-columns:26px minmax(0,1fr);gap:8px;align-items:start}
+.etendue{margin:10px 0 4px}
+.etendue-barre{position:relative;height:16px;border-radius:8px;background:linear-gradient(90deg,var(--line),var(--mist));margin:30px 0 6px}
+.etendue-barre .zone{position:absolute;top:0;bottom:0;background:var(--mute);opacity:.35;border-radius:4px}
+.etendue-barre .repere{position:absolute;top:-6px;bottom:-6px;width:4px;margin-left:-2px;background:var(--ink);border-radius:2px}
+.etendue-barre .repere b{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:13px;padding-bottom:2px}
+.etendue-bornes{display:flex;justify-content:space-between;font-size:14px}
+.etendue-bornes small{color:var(--mute)}
