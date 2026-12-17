@@ -37,6 +37,7 @@ const CV = (() => {
       const p = Object.assign({}, this.lire() || { date: new Date().toISOString(), prises: [] }, champs, { corrigeLe: new Date().toISOString() });
       this.ecrire(p);
     },
+    effacer() { try { localStorage.removeItem(this.CLE); } catch (e) {} document.dispatchEvent(new CustomEvent("cv:profil", { detail: null })); },
     historique() { const h = lire(this.CLE_HISTO, []); return Array.isArray(h) ? h : []; },
     // Ancienne valeur, pour l'afficher à côté de la nouvelle : profil, sinon réglage de l'ancienne version, sinon 128 Hz.
     ancienneRef() {
@@ -86,7 +87,54 @@ const CV = (() => {
     return { arreter: () => rec.state !== "inactive" && rec.stop(), fini };
   }
 
-  const ICONE_MICRO = '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>';
+  // Capture continue du micro en PCM brut (sans compression ni traitement du navigateur), pour la calibration
+  // automatique : un seul accès au micro pour toute la séance, gain constant d'un test à l'autre.
+  // Retourne { sr, enregistrer(), arreter() → Float32Array, dernier(secondes) → Float32Array, surPaquet, fermer() }.
+  async function ouvrirCapture() {
+    const flux = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } });
+    const AC = window.AudioContext || window.webkitAudioContext, ctx = new AC();
+    if (ctx.state === "suspended") await ctx.resume();
+    const source = ctx.createMediaStreamSource(flux);
+    const cap = { sr: ctx.sampleRate, surPaquet: null };
+    let morceaux = null, recent = [], nRecent = 0;
+    const MAX_RECENT = Math.round(ctx.sampleRate * 1.5);
+    const recevoir = (p) => {
+      if (morceaux) morceaux.push(p);
+      recent.push(p); nRecent += p.length;
+      while (nRecent - recent[0].length > MAX_RECENT) nRecent -= recent.shift().length;
+      cap.surPaquet && cap.surPaquet(p);
+    };
+    let noeud;
+    if (ctx.audioWorklet && window.AudioWorkletNode) {
+      await ctx.audioWorklet.addModule("js/capture-worklet.js");
+      noeud = new AudioWorkletNode(ctx, "capture-coach-voix");
+      noeud.port.onmessage = (e) => recevoir(e.data);
+      source.connect(noeud);
+      const muet = ctx.createGain(); muet.gain.value = 0; // garde le nœud actif sans rien faire entendre
+      noeud.connect(muet); muet.connect(ctx.destination);
+    } else {
+      noeud = ctx.createScriptProcessor(2048, 1, 1);
+      noeud.onaudioprocess = (e) => recevoir(new Float32Array(e.inputBuffer.getChannelData(0)));
+      source.connect(noeud);
+      noeud.connect(ctx.destination); // nécessaire pour que le processeur tourne ; il ne sort aucun son
+    }
+    const coller = (liste) => {
+      const n = liste.reduce((s, x) => s + x.length, 0), out = new Float32Array(n);
+      let i = 0; for (const x of liste) { out.set(x, i); i += x.length; }
+      return out;
+    };
+    cap.enregistrer = () => { morceaux = []; };
+    cap.arreter = () => { const out = coller(morceaux || []); morceaux = null; return out; };
+    cap.dernier = (s) => { const x = coller(recent); return x.subarray(Math.max(0, x.length - Math.round(s * cap.sr))); };
+    cap.fermer = () => {
+      try { source.disconnect(); noeud.disconnect(); } catch (e) {}
+      flux.getTracks().forEach((t) => t.stop());
+      ctx.close && ctx.close();
+    };
+    return cap;
+  }
+
+  const ICONE_MICRO ='<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>';
   const ICONE_IMPORT = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0-5 5m5-5 5 5M5 20h14" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
   // Widget de prise : bouton d'enregistrement (avec compte à rebours optionnel), import de fichier,
@@ -162,5 +210,5 @@ const CV = (() => {
   // Liste de critères cochés : icône + texte (jamais la couleur seule). c = [{ ok: true|false|null, texte }]
   const criteresHtml = (c) => `<ul class="criteres">${c.map((x) => `<li>${x.ok === null ? ICONES.info : x.ok ? ICONES.ok : ICONES.mal}<span>${esc(x.texte)}</span></li>`).join("")}</ul>`;
 
-  return { $, esc, ICONES, lire, ecrire, Profil, decoder, enregistrer, creerPrise, criteresHtml, get micOk() { return micOk; } };
+  return { $, esc, ICONES, lire, ecrire, Profil, decoder, enregistrer, ouvrirCapture, creerPrise, criteresHtml, get micOk() { return micOk; } };
 })();

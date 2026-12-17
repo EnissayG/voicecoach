@@ -116,7 +116,97 @@ const CalibCalc = ((M) => {
     return r;
   }
 
-  return { IGNORER_S, MIN_UTILE_S, ECART_MAX_ST, ECARTE_MAX, TYPES, tramesUtiles, analyserPrise, combiner, analyserEtendue, etendue, raisonsRecalibrer };
+  // ---------- Mesures de la calibration automatique ----------
+  // Niveaux en dBFS (0 dB = pleine échelle) par trames de 50 ms.
+  function niveauxDb(pcm, sr) {
+    const n = Math.round(0.05 * sr), out = [];
+    for (let i = 0; i + n <= pcm.length; i += n) {
+      let e = 0; for (let k = i; k < i + n; k++) e += pcm[k] * pcm[k];
+      out.push(10 * Math.log10(e / n + 1e-12));
+    }
+    return out;
+  }
+  // Test de silence : bruit de fond de la pièce (médiane) et bruits ponctuels (centile 95).
+  function mesurerSilence(pcm, sr) {
+    const l = niveauxDb(pcm, sr);
+    return { bruitDb: M.mediane(l), piquesDb: M.centile(l, 95) };
+  }
+  // Niveau de la voix (centile 90 des trames) et part d'échantillons saturés.
+  function mesurerSignal(pcm, sr) {
+    let sat = 0;
+    for (let i = 0; i < pcm.length; i++) if (Math.abs(pcm[i]) >= 0.98) sat++;
+    return { paroleDb: M.centile(niveauxDb(pcm, sr), 90), saturation: pcm.length ? sat / pcm.length : 0 };
+  }
+  // Son tenu (« mm-hmm », voyelle, note) : hauteur médiane, stabilité (écart-type en demi-tons), durée voisée.
+  function analyserTenue(pcm, sr) {
+    const st = M.hauteurEtendue([pcm], sr).st.filter((v) => !Number.isNaN(v));
+    if (!st.length) return { medianeHz: null, stabiliteSt: null, secondes: 0, valeurs: [] };
+    const med = M.mediane(st);
+    // Variation robuste : écart absolu médian × 1,4826 (équivaut à l'écart-type pour une loi normale),
+    // insensible à l'attaque et à la fin du son.
+    const sd = 1.4826 * M.mediane(st.map((v) => Math.abs(v - med)));
+    return { medianeHz: Math.round(M.stVersHz(med)), stabiliteSt: Math.round(sd * 100) / 100, secondes: st.length / 100, valeurs: st.map(M.stVersHz) };
+  }
+
+  // Vérifie un test juste après l'enregistrement. ok:false → le test est refait automatiquement.
+  // m : mesures du test (selon le type) + signal (mesurerSignal).
+  function verifierTest(type, m) {
+    if (m.signal && m.signal.saturation > 0.001) return { ok: false, raison: "Ta voix sature le micro : éloigne-toi un peu (20 à 30 cm) ou parle moins fort." };
+    switch (type) {
+      case "silence":
+        if (m.piquesDb - m.bruitDb > 20) return { ok: false, raison: "J'ai entendu un bruit ou une voix pendant le silence." };
+        return { ok: true };
+      case "mmhmm":
+        return m.secondes >= 0.4 ? { ok: true } : { ok: false, raison: "Je n'ai pas entendu de « mm-hmm » : fais-le un peu plus fort, bouche fermée." };
+      case "texte": case "comptage": case "spontane":
+        if (m.secondesUtiles < 6) return { ok: false, raison: `Je n'ai entendu que ${M.fr(m.secondesUtiles)} s de voix utile : parle plus longtemps, un peu plus près du micro.` };
+        if (m.partEcartee > ECARTE_MAX) return { ok: false, raison: `${Math.round(100 * m.partEcartee)} % de ta parole était trop faible ou bruitée : rapproche-toi du micro.` };
+        return { ok: true };
+      case "voyelle": case "grave": case "aigu":
+        return m.secondes >= 1.5 ? { ok: true } : { ok: false, raison: "Le son était trop court ou trop faible : tiens-le au moins 3 secondes." };
+      case "sirene": {
+        if (m.valeurs.length < 100) return { ok: false, raison: "Je n'ai pas assez entendu la sirène : fais un « ouuu » continu." };
+        const e = 12 * Math.log2(M.centile(m.valeurs, 98) / M.centile(m.valeurs, 2));
+        return e >= 7 ? { ok: true } : { ok: false, raison: `La sirène ne couvrait que ${M.fr(e)} demi-tons : glisse plus loin vers le grave et vers l'aigu, sans forcer.` };
+      }
+      default: return { ok: true };
+    }
+  }
+
+  // Vérifications croisées, chacune appuyée sur une source. x : { refHz, bruitDb, paroleDb, mmhmm, voyelle, etendue }
+  function verificationsCroisees(x) {
+    const out = [];
+    if (x.bruitDb !== undefined && x.paroleDb !== undefined) {
+      const rsb = x.paroleDb - x.bruitDb;
+      out.push({ cle: "rsb", etat: rsb >= 30 ? "ok" : rsb >= 20 ? "moyen" : "mal",
+        texte: `Rapport signal/bruit : ${M.fr(rsb, 0)} dB. ` + (rsb >= 30 ? "Pièce assez calme pour une mesure fiable."
+          : rsb >= 20 ? "Un peu juste : on recommande au moins 30 dB pour l'analyse acoustique de la voix. La hauteur reste mesurable, mais refais la calibration dans un endroit plus calme si tu peux."
+            : "Trop de bruit : la mesure n'est pas fiable. Refais la calibration dans un endroit calme."),
+        source: "Deliyski, Shaw et Evans (2005), Journal of Voice" });
+    }
+    if (x.refHz && x.mmhmm && x.mmhmm.medianeHz) {
+      const d = 12 * Math.log2(x.refHz / x.mmhmm.medianeHz);
+      out.push({ cle: "mmhmm", etat: d > 2 ? "moyen" : "ok",
+        texte: `Ton « mm-hmm » spontané : ${x.mmhmm.medianeHz} Hz. ` + (d > 2 ? `Ta voix parlée est ${M.fr(d)} demi-tons plus haute : tu parles peut-être au-dessus de ta hauteur naturelle. Pense au « mm-hmm » avant de parler.`
+          : d < -2 ? `Ta voix parlée est ${M.fr(-d)} demi-tons plus basse que ton « mm-hmm » : rien d'inquiétant si elle ne grésille pas.`
+            : "Ta voix parlée est proche de ta hauteur naturelle."),
+        source: "Méthode du « mm-hmm » : Cooper (1973)" });
+    }
+    if (x.voyelle && x.voyelle.medianeHz) out.push({ cle: "voyelle", etat: "info",
+      texte: `Voyelle « a » tenue à une hauteur confortable : ${x.voyelle.medianeHz} Hz (variation ±${M.fr(x.voyelle.stabiliteSt)} demi-ton).`,
+      source: "Voyelle tenue du protocole CAPE-V : Kempster et coll. (2009)" });
+    if (x.etendue && x.etendue.positionPct !== undefined) out.push({ cle: "position", etat: x.etendue.alerte ? "moyen" : "ok",
+      texte: `Ta voix posée est à ${x.etendue.positionPct} % de ton étendue (${x.etendue.graveHz} à ${x.etendue.aiguHz} Hz). ` +
+        (x.etendue.alerte === "haute" ? "C'est plus haut que le repère habituel du quart ou du tiers inférieur." : x.etendue.alerte === "basse" ? "C'est très bas dans ton étendue : attention à ne pas forcer." : "C'est dans la zone habituelle d'une voix parlée confortable."),
+      source: "Repère du quart ou du tiers inférieur de l'étendue : Fairbanks (1960). Indicatif, pas une norme." });
+    if (x.refHz && (x.refHz < 70 || x.refHz > 300)) out.push({ cle: "plausible", etat: "moyen",
+      texte: `${x.refHz} Hz est inhabituel pour une voix parlée adulte (en général entre 80 et 260 Hz environ). Vérifie le micro et l'environnement, puis refais la calibration.`,
+      source: "Titze (1994), Principles of Voice Production" });
+    return out;
+  }
+
+  return { IGNORER_S, MIN_UTILE_S, ECART_MAX_ST, ECARTE_MAX, TYPES, tramesUtiles, analyserPrise, combiner, analyserEtendue, etendue, raisonsRecalibrer,
+    niveauxDb, mesurerSilence, mesurerSignal, analyserTenue, verifierTest, verificationsCroisees };
 })(typeof module !== "undefined" && typeof require !== "undefined" ? require("./analyse.js")
   : { analyserSignal, hauteurEtendue, mediane, centile, moyenne, stVersHz, hzVersSt, fr });
 
@@ -142,26 +232,28 @@ const Calibration = typeof document === "undefined" ? null : (() => {
     { cle: "grave", titre: "B. Ta note la plus grave confortable", aide: "Tiens-la 3 secondes, sans forcer ni grésiller (pas de voix craquée).", maxS: 10 },
     { cle: "aigu", titre: "C. Ta note la plus aiguë confortable", aide: "Tiens-la 3 secondes, sans forcer.", maxS: 10 },
   ];
-  const s = { etape: 0, texte: 0, prises: {}, etendue: {}, apres: null, raison: "", widgets: [] };
+  const s = { mode: "intro", etape: 0, texte: 0, prises: {}, etendue: {}, apres: null, raison: "", widgets: [], auto: null };
   const sect = () => $("#calib"), corps = () => $("#calibCorps");
   const NB = PRISES.length + 2; // 3 prises, étendue, résultat
 
   function ouvrir({ apres = null, raison = "" } = {}) {
-    Object.assign(s, { etape: 0, prises: {}, etendue: {}, apres, raison });
+    if (s.auto && s.auto.enCours) return;
+    Object.assign(s, { mode: "intro", etape: 0, prises: {}, etendue: {}, apres, raison, auto: null });
     sect().hidden = false;
     rendre();
     sect().scrollIntoView({ behavior: "smooth", block: "start" });
   }
   function fermer() {
+    if (s.auto) { s.auto.annule = true; s.auto.stop = true; }
     s.widgets.forEach((w) => w.arreter());
     sect().hidden = true;
     s.apres = null;
   }
   const aller = (n) => { s.etape = n; rendre(); corps().querySelector("h2").focus({ preventScroll: false }); };
 
-  function entete() {
+  function entete(progres = true) {
     return `<div class="calib-tete"><h2 tabindex="-1">Calibrer ma voix posée</h2><button type="button" class="discret" data-act="fermer">Fermer</button></div>
-      <div class="progres" role="progressbar" aria-label="Progression de la calibration" aria-valuemin="1" aria-valuemax="${NB}" aria-valuenow="${s.etape + 1}"><i style="width:${100 * (s.etape + 1) / NB}%"></i></div>
+      ${progres && s.mode === "manuel" ? `<div class="progres" role="progressbar" aria-label="Progression de la calibration" aria-valuemin="1" aria-valuemax="${NB}" aria-valuenow="${s.etape + 1}"><i style="width:${100 * (s.etape + 1) / NB}%"></i></div>` : ""}
       ${s.raison ? `<p class="hint">${esc(s.raison)}</p>` : ""}`;
   }
 
@@ -169,7 +261,9 @@ const Calibration = typeof document === "undefined" ? null : (() => {
     s.widgets.forEach((w) => w.arreter());
     s.widgets = [];
     const el = corps();
-    if (s.etape < PRISES.length) rendrePrise(el, PRISES[s.etape]);
+    if (s.mode === "intro") rendreIntro(el);
+    else if (s.mode === "auto") rendreResultatAuto(el);
+    else if (s.etape < PRISES.length) rendrePrise(el, PRISES[s.etape]);
     else if (s.etape === PRISES.length) rendreEtendue(el);
     else rendreResultat(el);
     el.querySelector('[data-act="fermer"]').addEventListener("click", fermer);
@@ -195,7 +289,7 @@ const Calibration = typeof document === "undefined" ? null : (() => {
       <div class="hote-prise"></div>
       <div class="res-prise">${lignePrise(p)}</div>
       <div class="row nav">
-        ${s.etape > 0 ? '<button type="button" data-act="prec">Précédent</button>' : ""}
+        <button type="button" data-act="prec">Précédent</button>
         <button type="button" class="main" data-act="suiv"${p ? "" : " disabled"}>Suivant</button>
       </div>`;
     const sel = el.querySelector("#calibTexte");
@@ -211,8 +305,7 @@ const Calibration = typeof document === "undefined" ? null : (() => {
       },
     }));
     el.querySelector('[data-act="suiv"]').addEventListener("click", () => aller(s.etape + 1));
-    const pr = el.querySelector('[data-act="prec"]');
-    if (pr) pr.addEventListener("click", () => aller(s.etape - 1));
+    el.querySelector('[data-act="prec"]').addEventListener("click", () => { if (s.etape === 0) { s.mode = "intro"; rendre(); } else aller(s.etape - 1); });
   }
 
   function rendreEtendue(el) {
@@ -300,6 +393,300 @@ const Calibration = typeof document === "undefined" ? null : (() => {
     });
   }
 
+
+  // ======================= Calibration automatique =======================
+  // Un bouton : neuf tests enchaînés au micro, chacun démarré, arrêté, vérifié et refait au besoin automatiquement.
+  const FABLE = "La bise et le soleil se disputaient, chacun assurant qu'il était le plus fort, quand ils ont vu un voyageur qui s'avançait, enveloppé dans son manteau. Ils sont tombés d'accord que celui qui arriverait le premier à le lui faire ôter serait regardé comme le plus fort. Alors, la bise s'est mise à souffler de toute sa force, mais plus elle soufflait, plus le voyageur serrait son manteau autour de lui. Finalement, elle a renoncé à le lui faire ôter. Alors le soleil a commencé à briller, et au bout d'un moment, le voyageur, réchauffé, a ôté son manteau. Ainsi, la bise a dû reconnaître que le soleil était le plus fort des deux.";
+  const TESTS = [
+    { cle: "silence", titre: "Silence de la pièce", duree: 3, prep: 2,
+      consigne: "Ne dis rien pendant 3 secondes. Je mesure le bruit de fond de la pièce.",
+      pourquoi: "Sert à calculer le rapport signal/bruit : plus il est élevé, plus la mesure est fiable." },
+    { cle: "mmhmm", titre: "« Mm-hmm »", duree: 6, prep: 3,
+      consigne: "Bouche fermée, dis « mm-hmm » trois fois, comme pour approuver quelqu'un qui te parle. Détendu, sans forcer.",
+      pourquoi: "Ce petit son spontané donne une estimation de ta hauteur naturelle (méthode de Cooper)." },
+    { cle: "texte", titre: "Lecture : « La bise et le soleil »", maxS: 50, minVoix: 14, silenceFin: 2.2, prep: 5, parole: true,
+      consigne: "Lis le texte à voix haute, tranquillement, comme à quelqu'un assis en face de toi. L'enregistrement s'arrête tout seul quand tu as fini.",
+      pourquoi: "Texte de référence utilisé en phonétique pour comparer les voix ; la lecture donne une parole régulière." },
+    { cle: "comptage", titre: "Comptage de 1 à 20", maxS: 40, minVoix: 8, silenceFin: 2.5, prep: 3, parole: true,
+      consigne: "Compte lentement de 1 à 20, voix détendue, comme si tu t'ennuyais un peu. Ça s'arrête tout seul à la fin.",
+      pourquoi: "La parole automatique (compter) mesure ta hauteur habituelle sans effort de lecture." },
+    { cle: "spontane", titre: "Parole spontanée", duree: 25, prep: 4, parole: true,
+      consigne: "Raconte ta journée d'hier, comme à un ami, sans t'arrêter. 25 secondes.",
+      pourquoi: "C'est la prise la plus proche d'une vraie conversation." },
+    { cle: "voyelle", titre: "Voyelle « a » tenue", duree: 5, prep: 3,
+      consigne: "Prends une inspiration et tiens un « aaa » à une hauteur et un volume confortables, pendant 5 secondes.",
+      pourquoi: "La voyelle tenue fait partie des protocoles cliniques d'évaluation de la voix (CAPE-V)." },
+    { cle: "sirene", titre: "La sirène", duree: 12, prep: 3, sante: true,
+      consigne: "Sur un « ouuu » doux, glisse lentement de ta note la plus grave confortable à ta plus aiguë, puis redescends. Deux allers-retours. Le falsetto est permis en haut.",
+      pourquoi: "Le glissando situe toute l'étendue de ta voix (profil de l'étendue vocale)." },
+    { cle: "grave", titre: "Note la plus grave confortable", duree: 5, prep: 3, sante: true,
+      consigne: "Tiens ta note la plus grave confortable, 3 à 4 secondes, sans grésiller ni forcer.",
+      pourquoi: "Borne basse de ton étendue." },
+    { cle: "aigu", titre: "Note la plus aiguë confortable", duree: 5, prep: 3, sante: true,
+      consigne: "Tiens ta note la plus aiguë confortable, 3 à 4 secondes, sans forcer. Le falsetto est permis.",
+      pourquoi: "Borne haute de ton étendue." },
+  ];
+  const NOMS = { silence: "Silence", mmhmm: "Mm-hmm", texte: "Lecture", comptage: "Comptage", spontane: "Parole spontanée", voyelle: "Voyelle tenue", sirene: "Sirène", grave: "Note grave", aigu: "Note aiguë" };
+  const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  function rendreIntro(el) {
+    el.innerHTML = `${entete(false)}
+      <p>Neuf petits tests au micro, environ <strong>4 minutes</strong>. Tout s'enchaîne tout seul : chaque test démarre après un compte à rebours, s'arrête quand tu as fini, puis il est vérifié. Si un test est raté (trop court, trop de bruit, voix qui sature), il recommence automatiquement.</p>
+      <ol class="liste-tests">${TESTS.map((t) => `<li><strong>${esc(t.titre)}</strong> <span class="muted">· ${esc(t.pourquoi)}</span></li>`).join("")}</ol>
+      <p class="consigne">Avant de commencer : assieds-toi dans une pièce calme, téléphone ou ordinateur à 20 à 30 cm de ta bouche. Relâche les épaules et fais une grande expiration.</p>
+      <p class="sante" role="note">${ICONES.moyen}<strong>Ne force jamais. Si ça gratte, fait mal ou casse, arrête-toi.</strong></p>
+      <div class="row nav" style="justify-content:flex-start">
+        <button type="button" class="main grand" data-act="auto"${CV.micOk ? "" : " disabled"}>Lancer la calibration automatique</button>
+        <button type="button" class="discret" data-act="manuel">Mode manuel (importer des fichiers)</button>
+      </div>
+      ${CV.micOk ? "" : '<p class="hint">Le micro n\'est pas disponible ici : utilise le mode manuel pour importer des enregistrements.</p>'}
+      <details class="science"><summary>Sur quoi reposent ces tests</summary>
+        <ul>
+          <li>Ta voix posée est la <strong>médiane de ta fréquence fondamentale</strong> en lecture, en comptage et en parole spontanée, exprimée en demi-tons. La médiane résiste mieux aux erreurs ponctuelles que la moyenne (Baken et Orlikoff, <em>Clinical Measurement of Speech and Voice</em>, 2000). Les 3 premières secondes de chaque prise sont écartées, parce que le début est souvent tendu.</li>
+          <li>La hauteur est mesurée par l'algorithme YIN (de Cheveigné et Kawahara, 2002), dans ton navigateur ; le son ne quitte pas ton appareil.</li>
+          <li>Le « mm-hmm » estime la hauteur naturelle (Cooper, <em>Modern Techniques of Vocal Rehabilitation</em>, 1973).</li>
+          <li>La voyelle tenue reprend le protocole CAPE-V (Kempster et coll., 2009).</li>
+          <li>La sirène et les notes extrêmes situent ta voix parlée dans ton étendue ; le repère du quart ou du tiers inférieur vient de Fairbanks (1960). C'est un repère indicatif, discuté depuis, pas une norme.</li>
+          <li>Rapport signal/bruit : au moins 30 dB est recommandé pour l'analyse acoustique de la voix (Deliyski, Shaw et Evans, 2005).</li>
+          <li>Le micro est ouvert sans annulation d'écho, sans réduction de bruit et sans gain automatique, pour ne pas fausser la mesure.</li>
+        </ul>
+      </details>`;
+    el.querySelector('[data-act="fermer"]').addEventListener("click", fermer);
+    el.querySelector('[data-act="auto"]').addEventListener("click", () => lancerAuto());
+    el.querySelector('[data-act="manuel"]').addEventListener("click", () => { s.mode = "manuel"; s.etape = 0; rendre(); });
+  }
+
+  // Écran d'un test en cours.
+  function ecranTest(t, i, n, tentative) {
+    const el = corps();
+    el.innerHTML = `<div class="calib-tete"><h2 tabindex="-1">Calibration automatique</h2><button type="button" class="discret" data-act="annuler">Annuler</button></div>
+      <div class="progres" role="progressbar" aria-label="Progression de la calibration" aria-valuemin="1" aria-valuemax="${n}" aria-valuenow="${i + 1}"><i style="width:${100 * i / n}%"></i></div>
+      <p class="hint">Test ${i + 1} sur ${n}${tentative > 1 ? ` · nouvel essai` : ""}</p>
+      <h3>${esc(t.titre)}</h3>
+      ${t.sante ? `<p class="sante" role="note">${ICONES.moyen}<strong>Ne force jamais. Si ça gratte, fait mal ou casse, arrête-toi.</strong></p>` : ""}
+      <p class="gros">${esc(t.consigne)}</p>
+      ${t.cle === "texte" ? `<blockquote class="alire">${esc(FABLE)}</blockquote>` : ""}
+      ${t.cle === "comptage" ? '<blockquote class="alire">1… 2… 3… 4… 5… 6… 7… 8… 9… 10… 11… 12… 13… 14… 15… 16… 17… 18… 19… 20.</blockquote>' : ""}
+      <div class="direct" aria-live="polite">
+        <p class="direct-etat" id="autoEtat">Prépare-toi…</p>
+        <div class="direct-barre" aria-hidden="true"><i id="autoTemps"></i></div>
+        <div class="direct-ligne"><div class="meter"><i id="autoNiveau"></i></div><span class="num" id="autoHz" aria-live="off">— Hz</span></div>
+      </div>
+      <div class="row nav"><button type="button" class="main" data-act="fini" disabled>J'ai fini</button></div>`;
+    el.querySelector('[data-act="annuler"]').addEventListener("click", () => { s.auto.annule = true; s.auto.stop = true; });
+    el.querySelector('[data-act="fini"]').addEventListener("click", () => { s.auto.stop = true; });
+    return el;
+  }
+
+  // Enregistre un test : compte à rebours, écoute avec affichage en direct, arrêt automatique.
+  async function enregistrerTest(t) {
+    const a = s.auto, cap = a.cap, $e = (id) => document.getElementById(id);
+    for (let k = t.prep; k > 0; k--) {
+      if (a.annule) return null;
+      $e("autoEtat").textContent = `Prépare-toi… ${k}`;
+      await pause(1000);
+    }
+    if (a.annule) return null;
+    a.stop = false;
+    cap.enregistrer();
+    $e("autoEtat").textContent = t.cle === "silence" ? "Silence…" : "Je t'écoute…";
+    const bouton = corps().querySelector('[data-act="fini"]');
+    const seuilVoix = a.bruitDb !== undefined ? Math.max(a.bruitDb + 12, -60) : -50;
+    const t0 = performance.now();
+    let voix = 0, dernierSon = 0, derniereHauteur = 0;
+    const hz = [];
+    while (!a.stop && !a.annule) {
+      await pause(100);
+      const ecoule = (performance.now() - t0) / 1000;
+      const bout = cap.dernier(0.1);
+      let e = 0; for (const v of bout) e += v * v;
+      const db = 10 * Math.log10(e / Math.max(1, bout.length) + 1e-12);
+      if (db > seuilVoix) { voix += 0.1; dernierSon = ecoule; }
+      $e("autoNiveau").style.width = Math.max(0, Math.min(100, (db + 60) * 1.8)) + "%";
+      // hauteur en direct, toutes les 200 ms, sur la dernière demi-seconde
+      if (t.cle !== "silence" && ecoule - derniereHauteur >= 0.2) {
+        derniereHauteur = ecoule;
+        try {
+          const st = hauteurEtendue([cap.dernier(0.5)], cap.sr).st.filter((v) => !Number.isNaN(v));
+          if (st.length) { hz.push(Math.round(stVersHz(mediane(st.slice(-8))))); $e("autoHz").textContent = hz[hz.length - 1] + " Hz"; }
+          else $e("autoHz").textContent = "— Hz";
+        } catch (err) {}
+      }
+      const total = t.duree || t.maxS;
+      $e("autoTemps").style.width = Math.min(100, 100 * ecoule / total) + "%";
+      if (t.duree) {
+        $e("autoEtat").textContent = (t.cle === "silence" ? "Silence… " : "Je t'écoute… ") + Math.max(0, Math.ceil(t.duree - ecoule)) + " s";
+        if (ecoule >= t.duree) break;
+        if (t.parole && ecoule >= 15) bouton.disabled = false;
+      } else {
+        if (voix >= t.minVoix) { bouton.disabled = false; if (ecoule - dernierSon >= t.silenceFin) break; }
+        if (ecoule >= t.maxS) break;
+      }
+    }
+    const pcm = cap.arreter();
+    return a.annule ? null : pcm;
+  }
+
+  // Analyse et vérifie un test enregistré.
+  function analyserTest(t, pcm, sr) {
+    const signal = C.mesurerSignal(pcm, sr);
+    let m;
+    try {
+      if (t.cle === "silence") m = C.mesurerSilence(pcm, sr);
+      else if (t.parole) m = C.analyserPrise([pcm], sr, t.cle);
+      else m = C.analyserTenue(pcm, sr);
+    } catch (e) {
+      return { m: null, signal, verif: { ok: false, raison: "Je n'ai pas entendu ta voix : parle un peu plus fort, plus près du micro." } };
+    }
+    m.signal = signal;
+    return { m, signal, verif: C.verifierTest(t.cle, m) };
+  }
+
+  async function lancerAuto(liste = TESTS) {
+    const premier = !s.auto || !s.auto.mesures;
+    if (premier) s.auto = { mesures: {}, profilAvant: Profil.lire(), avantHz: Profil.ancienneRef() };
+    const a = s.auto;
+    Object.assign(a, { annule: false, stop: false, enCours: true });
+    s.mode = "auto";
+    try { a.cap = await CV.ouvrirCapture(); }
+    catch (e) {
+      a.enCours = false;
+      const el = corps();
+      el.innerHTML = `${entete()}<p class="mesure">${ICONES.mal}<span>Impossible d'ouvrir le micro (permission refusée ou micro absent). Autorise le micro pour ce site, puis relance. Tu peux aussi utiliser le mode manuel pour importer des enregistrements.</span></p>
+        <div class="row nav"><button type="button" data-act="manuel">Mode manuel</button><button type="button" class="main" data-act="auto">Réessayer</button></div>`;
+      el.querySelector('[data-act="fermer"]').addEventListener("click", fermer);
+      el.querySelector('[data-act="manuel"]').addEventListener("click", () => { s.mode = "manuel"; s.etape = 0; rendre(); });
+      el.querySelector('[data-act="auto"]').addEventListener("click", () => lancerAuto(liste));
+      return;
+    }
+    // Le bruit de fond est nécessaire au repérage de la voix : on garde celui déjà mesuré, s'il existe.
+    if (a.mesures.silence) a.bruitDb = a.mesures.silence.m.bruitDb;
+    try {
+      for (let i = 0; i < liste.length; i++) {
+        const t = liste[i];
+        let res = null;
+        for (let essai = 1; essai <= 3; essai++) {
+          ecranTest(t, i, liste.length, essai);
+          if (essai === 1 && i === 0) corps().querySelector("h2").focus();
+          const pcm = await enregistrerTest(t);
+          if (!pcm) return quitterAuto();
+          document.getElementById("autoEtat").textContent = "Analyse…";
+          await pause(30);
+          res = analyserTest(t, pcm, a.cap.sr);
+          res.essais = essai;
+          if (res.verif.ok) break;
+          if (essai < 3) {
+            document.getElementById("autoEtat").innerHTML = `${ICONES.moyen} <span>${esc(res.verif.raison)} On recommence.</span>`;
+            await pause(3500);
+            if (a.annule) return quitterAuto();
+          }
+        }
+        a.mesures[t.cle] = res;
+        if (t.cle === "silence" && res.m) a.bruitDb = res.m.bruitDb;
+        document.getElementById("autoEtat").innerHTML = res.verif.ok ? `${ICONES.ok} <span>C'est bon.</span>` : `${ICONES.moyen} <span>${esc(res.verif.raison)} On continue quand même.</span>`;
+        await pause(res.verif.ok ? 900 : 2500);
+        if (a.annule) return quitterAuto();
+      }
+    } finally {
+      a.enCours = false;
+      if (a.cap) { a.cap.fermer(); a.cap = null; }
+    }
+    terminerAuto();
+  }
+  function quitterAuto() {
+    s.auto.enCours = false;
+    if (s.auto.cap) { s.auto.cap.fermer(); s.auto.cap = null; }
+    if ($("#calib").hidden) return;
+    // Annuler pendant un test refait ramène aux résultats déjà obtenus.
+    if (s.auto.calcul) { s.mode = "auto"; rendre(); return; }
+    s.mode = "intro"; s.auto = null; rendre();
+  }
+
+  // Calcule le résultat à partir des mesures et l'enregistre automatiquement s'il est fiable.
+  function calculAuto() {
+    const a = s.auto, me = (k) => a.mesures[k] && a.mesures[k].m;
+    const prises = ["texte", "comptage", "spontane"].map(me).filter(Boolean);
+    const r = C.combiner(prises);
+    const val = (k) => (me(k) && me(k).valeurs && me(k).valeurs.length ? me(k).valeurs : null);
+    const e = r.refHz ? C.etendue({ sirene: val("sirene"), grave: val("grave"), aigu: val("aigu") }, r.refHz) : null;
+    const parole = prises.map((p) => p.signal && p.signal.paroleDb).filter((v) => v !== undefined);
+    const bruitDb = me("silence") ? me("silence").bruitDb : undefined, paroleDb = parole.length ? mediane(parole) : undefined;
+    const croisees = C.verificationsCroisees({ refHz: r.refHz, bruitDb, paroleDb, mmhmm: me("mmhmm"), voyelle: me("voyelle"), etendue: e });
+    const rsb = bruitDb !== undefined && paroleDb !== undefined ? Math.round(paroleDb - bruitDb) : null;
+    const fiable = !!r.refHz && !r.bloquant && !(rsb !== null && rsb < 20);
+    return { r, e, croisees, prises, fiable, rsb };
+  }
+  function terminerAuto() {
+    const a = s.auto, c = calculAuto();
+    a.calcul = c;
+    if (c.fiable) {
+      const profil = {
+        refHz: c.r.refHz, p10Hz: c.r.p10Hz, p90Hz: c.r.p90Hz, refArt: c.r.refArt, date: new Date().toISOString(),
+        prises: c.prises.map((p) => ({ type: p.type, medianeHz: p.medianeHz, secondesUtiles: p.secondesUtiles })),
+        source: "calibration-auto",
+      };
+      if (c.e) Object.assign(profil, { graveHz: c.e.graveHz, aiguHz: c.e.aiguHz, etendueSt: c.e.etendueSt, positionPct: c.e.positionPct });
+      const me = (k) => a.mesures[k] && a.mesures[k].m;
+      if (me("mmhmm") && me("mmhmm").medianeHz) profil.mmhmmHz = me("mmhmm").medianeHz;
+      if (me("voyelle") && me("voyelle").medianeHz) profil.voyelleHz = me("voyelle").medianeHz;
+      if (c.rsb !== null) profil.rsbDb = c.rsb;
+      Profil.ecrire(profil, { historique: true });
+      a.enregistre = true;
+    } else a.enregistre = false;
+    s.mode = "auto";
+    rendre();
+    const h = corps().querySelector("h2"); h && h.focus();
+  }
+
+  function rendreResultatAuto(el) {
+    const a = s.auto, c = a.calcul || calculAuto(), r = c.r, e = c.e;
+    const ctl = r.controles.map((x) => ({ ok: x.etat === "ok", texte: x.texte, refaire: x.refaire }));
+    const tableau = TESTS.filter((t) => a.mesures[t.cle]).map((t) => {
+      const x = a.mesures[t.cle], m = x.m || {};
+      const val = t.cle === "silence" ? (m.bruitDb !== undefined ? `bruit ${fr(m.bruitDb, 0)} dBFS` : "n/d")
+        : t.cle === "sirene" ? (m.valeurs && m.valeurs.length ? `${Math.round(centile(m.valeurs, 2))} à ${Math.round(centile(m.valeurs, 98))} Hz` : "n/d")
+          : m.medianeHz ? `${m.medianeHz} Hz` : "n/d";
+      const det = t.parole && m.secondesUtiles !== undefined ? `${fr(m.secondesUtiles)} s utiles` : m.secondes ? `${fr(m.secondes)} s de son` : "";
+      return `<tr><td>${esc(NOMS[t.cle])}</td><td>${val}</td><td>${det}</td><td>${x.verif.ok ? ICONES.ok + " ok" : ICONES.moyen + " à refaire"}${x.essais > 1 ? ` <span class="muted">(${x.essais} essais)</span>` : ""}</td><td><button type="button" class="discret" data-refaire="${t.cle}">Refaire</button></td></tr>`;
+    }).join("");
+    el.innerHTML = `${entete()}
+      <h3>Résultat</h3>
+      ${r.refHz ? `<p class="gros">Ta voix posée : <strong>${r.refHz} Hz</strong> <span class="muted">(avant : ${a.avantHz} Hz)</span>.</p>
+        <p>Ta voix varie en gros entre ${r.p10Hz} et ${r.p90Hz} Hz.</p>` : "<p>Pas de référence calculable : refais les tests de parole.</p>"}
+      <p class="mesure">${a.enregistre ? ICONES.ok + "<span><strong>Référence enregistrée.</strong> Toutes les analyses s'en servent maintenant.</span>" : ICONES.mal + "<span><strong>Référence non enregistrée</strong> : la mesure n'est pas assez fiable. Refais les tests en cause ci-dessous.</span>"}</p>
+      <h3 style="margin-top:16px">Contrôles de qualité</h3>
+      ${criteresHtml(ctl)}
+      <h3 style="margin-top:16px">Vérifications croisées</h3>
+      <ul class="criteres">${c.croisees.map((x) => `<li>${ICONES[x.etat] || ICONES.info}<span>${esc(x.texte)}<br><small class="muted">${esc(x.source)}</small></span></li>`).join("") || "<li><span class='muted'>Aucune.</span></li>"}</ul>
+      ${e ? `<h3 style="margin-top:16px">Étendue vocale</h3>${barreEtendue(e, r.refHz)}` : ""}
+      <h3 style="margin-top:16px">Détail des tests</h3>
+      <div class="scroll"><table class="stack"><thead><tr><th>Test</th><th>Mesure</th><th>Durée</th><th>État</th><th></th></tr></thead><tbody>${tableau}</tbody></table></div>
+      <div class="row nav">
+        ${a.enregistre ? `<button type="button" data-act="annulerCalib">Revenir à l'ancienne valeur</button>` : ""}
+        <button type="button" data-act="toutRefaire">Tout refaire</button>
+        <button type="button" class="main" data-act="terminer">Terminer</button>
+      </div>`;
+    el.querySelector('[data-act="fermer"]').addEventListener("click", fermer);
+    el.querySelectorAll("[data-refaire]").forEach((b) => b.addEventListener("click", () => {
+      const t = TESTS.find((x) => x.cle === b.dataset.refaire);
+      lancerAuto([t]);
+    }));
+    el.querySelector('[data-act="toutRefaire"]').addEventListener("click", () => { const av = s.auto; s.auto = { mesures: {}, profilAvant: av.profilAvant, avantHz: av.avantHz }; lancerAuto(); });
+    const an = el.querySelector('[data-act="annulerCalib"]');
+    if (an) an.addEventListener("click", () => {
+      if (a.profilAvant) Profil.ecrire(a.profilAvant);
+      else Profil.effacer();
+      a.enregistre = false; a.calcul.fiable = false;
+      rendre();
+      corps().querySelector(".mesure").innerHTML = ICONES.info + `<span>Ancienne valeur rétablie${a.profilAvant ? ` : ${a.profilAvant.refHz} Hz` : " (voix non calibrée)"}.</span>`;
+    });
+    el.querySelector('[data-act="terminer"]').addEventListener("click", () => {
+      const apres = s.apres, ok = a.enregistre;
+      fermer();
+      if (apres && ok) apres(Profil.lire());
+    });
+  }
+
   // ---------- Recalibrage ----------
   function analysesRecentes() {
     const out = [];
@@ -328,7 +715,7 @@ const Calibration = typeof document === "undefined" ? null : (() => {
     document.addEventListener("cv:analyse", verifierRecalibrage);
     verifierRecalibrage();
     // Premier lancement : aucun profil, on propose la calibration.
-    if (!Profil.lire()) ouvrir({ raison: "Première visite : commence par mesurer ta voix posée. Toutes les comparaisons de hauteur partiront de là. Compte environ 3 minutes." });
+    if (!Profil.lire()) ouvrir({ raison: "Première visite : commence par mesurer ta voix posée. Toutes les comparaisons de hauteur partiront de là. Compte environ 4 minutes." });
   }
 
   return { ouvrir, fermer, init, estCalibre: () => !!Profil.lire() };

@@ -159,3 +159,17 @@ textarea#repTexte{min-height:64px}
 .cat-row{grid-template-columns:minmax(0,10em) minmax(0,1fr) 3.4em}
 .cat-row .cat-n{grid-column:1/-1;font-size:13px;margin-top:-8px}
 @media(max-width:560px){.cat-row{grid-template-columns:minmax(0,1fr) auto}.cat-row .bar{grid-column:1/-1;order:4}.cat-row .n{order:2}.cat-row .cat-n{order:5;margin-top:0}}
+
+/* ---------- Calibration automatique ---------- */
+.liste-tests{margin:0;padding-left:1.4em;display:grid;gap:4px}
+.direct{background:var(--band);border-radius:12px;padding:14px 16px;display:grid;gap:10px}
+.direct-etat{font-weight:600;font-size:18px;display:flex;gap:8px;align-items:center;min-height:28px}
+.direct-etat .ic{flex:none}
+.direct-barre{height:6px;background:var(--line);border-radius:3px;overflow:hidden}
+.direct-barre i{display:block;height:100%;width:0;background:var(--green);transition:width .1s linear}
+.direct-ligne{display:flex;align-items:center;gap:14px}
+.direct-ligne .meter{flex:1;width:auto}
+.direct-ligne .num{font-size:22px;min-width:4.5em;text-align:right}
+.science summary{min-height:44px}
+.science ul{margin:0;padding-left:1.2em;display:grid;gap:6px;font-size:15px}
+.criteres small{font-size:13px}

@@ -104,5 +104,47 @@ console.log("\nRecalibrage");
   ok(!C.raisonsRecalibrer(profil, hautes.slice(0, 9), now).length, "seulement 9 analyses : pas encore");
 }
 
+console.log("\nCalibration automatique : mesures et vérifications");
+{
+  const sr = S.SR, r = S.alea(5);
+  const bruit = (db, sec) => { const a = 10 ** (db / 20) * Math.sqrt(3), x = new Float32Array(sec * sr); for (let i = 0; i < x.length; i++) x[i] = (r() * 2 - 1) * a; return x; };
+  const sil = C.mesurerSilence(bruit(-60, 3), sr);
+  ok(Math.abs(sil.bruitDb + 60) < 1, `bruit de fond mesuré : ${A.fr(sil.bruitDb)} dBFS (attendu −60)`);
+  ok(C.verifierTest("silence", sil).ok, "silence calme accepté");
+  const avecVoix = bruit(-60, 3); avecVoix.set(S.voix([{ duree: 0.8, hz: 120 }]), sr);
+  const sv = C.mesurerSilence(avecVoix, sr);
+  ok(!C.verifierTest("silence", sv).ok, "voix pendant le silence : test refait");
+
+  const voixNette = S.prise(118, { graine: 61 });
+  const sig = C.mesurerSignal(voixNette, sr);
+  ok(sig.saturation === 0, "pas de saturation sur une voix normale");
+  const sature = voixNette.map((v) => Math.max(-1, Math.min(1, v * 20)));
+  const p = Object.assign(C.analyserPrise([sature], sr, "texte"), { signal: C.mesurerSignal(sature, sr) });
+  const vs = C.verifierTest("texte", p);
+  ok(!vs.ok && /sature/.test(vs.raison), `saturation détectée : « ${vs.raison} »`);
+  const court = Object.assign(C.analyserPrise([S.prise(118, { duree: 5, graine: 62 })], sr, "comptage"), { signal: sig });
+  ok(!C.verifierTest("comptage", court).ok, `prise de parole trop courte refaite (${court.secondesUtiles} s utiles)`);
+  const bonne = Object.assign(C.analyserPrise([voixNette], sr, "spontane"), { signal: sig });
+  ok(C.verifierTest("spontane", bonne).ok, "prise de parole correcte acceptée");
+
+  const mm = C.analyserTenue(S.voix([{ silence: .3 }, { duree: .5, hz: 112, hzFin: 104 }, { silence: .3 }, { duree: .5, hz: 112, hzFin: 104 }, { silence: .3 }]), sr);
+  ok(Math.abs(mm.medianeHz - 110) <= 4 && C.verifierTest("mmhmm", mm).ok, `« mm-hmm » : ${mm.medianeHz} Hz, ${mm.secondes} s`);
+  const vo = C.analyserTenue(S.note(125, 4), sr);
+  ok(vo.medianeHz === 125 && vo.stabiliteSt < 0.3 && C.verifierTest("voyelle", vo).ok, `voyelle tenue : ${vo.medianeHz} Hz, ±${vo.stabiliteSt} demi-ton`);
+  ok(!C.verifierTest("aigu", C.analyserTenue(S.note(300, 0.8), sr)).ok, "note trop courte refaite");
+  const sirOk = C.analyserTenue(S.sirene({ bas: 85, haut: 380 }), sr), sirMou = C.analyserTenue(S.sirene({ bas: 110, haut: 140 }), sr);
+  ok(C.verifierTest("sirene", sirOk).ok, "sirène sur deux octaves acceptée");
+  ok(!C.verifierTest("sirene", sirMou).ok, `sirène trop étroite refaite : « ${C.verifierTest("sirene", sirMou).raison} »`);
+
+  const cr = (o) => C.verificationsCroisees(o);
+  ok(cr({ bruitDb: -65, paroleDb: -25 }).find((x) => x.cle === "rsb").etat === "ok", "RSB 40 dB : fiable");
+  ok(cr({ bruitDb: -50, paroleDb: -25 }).find((x) => x.cle === "rsb").etat === "moyen", "RSB 25 dB : un peu juste");
+  ok(cr({ bruitDb: -40, paroleDb: -25 }).find((x) => x.cle === "rsb").etat === "mal", "RSB 15 dB : pas fiable");
+  ok(cr({ refHz: 140, mmhmm: { medianeHz: 112 } }).find((x) => x.cle === "mmhmm").etat === "moyen", "voix parlée 3,9 demi-tons au-dessus du « mm-hmm » : signalé");
+  ok(cr({ refHz: 115, mmhmm: { medianeHz: 112 } }).find((x) => x.cle === "mmhmm").etat === "ok", "voix parlée proche du « mm-hmm » : ok");
+  ok(cr({ refHz: 340 }).some((x) => x.cle === "plausible"), "valeur invraisemblable signalée");
+  ok(cr({ bruitDb: -65, paroleDb: -25, refHz: 115, mmhmm: { medianeHz: 112 } }).every((x) => x.source), "chaque vérification cite sa source");
+}
+
 console.log(echecs ? `\n${echecs} échec(s)` : "\nTous les tests passent.");
 process.exit(echecs ? 1 : 0);

@@ -259,7 +259,7 @@ const Routine = typeof document === "undefined" ? null : (() => {
 
   async function demarrer() {
     if (!Calibration.estCalibre()) {
-      Calibration.ouvrir({ apres: () => demarrer(), raison: "Avant ta première routine, mesurons ta voix posée : la routine s'en sert pour noter ta hauteur. Compte environ 3 minutes." });
+      Calibration.ouvrir({ apres: () => demarrer(), raison: "Avant ta première routine, mesurons ta voix posée : la routine s'en sert pour noter ta hauteur. Compte environ 4 minutes." });
       return;
     }
     const b = $("#lancerRoutine");
