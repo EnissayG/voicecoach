@@ -41,6 +41,21 @@
 </section>
 
 <main>
+<section class="band lanceur" aria-labelledby="titreRoutine">
+  <div class="wrap row">
+    <div>
+      <h2 id="titreRoutine">Routine du jour</h2>
+      <p class="sub" style="margin-top:0">10 minutes guidées : échauffement, échelle, cinq phrases, un mini-scénario, puis ton bilan.</p>
+    </div>
+    <button id="lancerRoutine" type="button" class="main grand">Commencer la routine du jour</button>
+    <p class="hint" id="lancerEtat" role="status"></p>
+  </div>
+</section>
+
+<section id="routine" class="band calib" aria-label="Routine du jour" hidden>
+  <div class="wrap card" id="routineCorps"></div>
+</section>
+
 <section class="band studio">
   <div class="wrap grid">
     <div class="card">
@@ -144,5 +159,6 @@
 <script src="js/commun.js"></script>
 <script src="js/app.js"></script>
 <script src="js/calibration.js"></script>
+<script src="js/routine.js"></script>
 </body>
 </html>
