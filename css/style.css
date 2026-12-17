@@ -1,3 +1,6 @@
+/* Polices hébergées avec le site (aucun appel externe). Inter et Space Grotesk : SIL Open Font License 1.1, voir fonts/LICENCE.txt */
+@font-face{font-family:Inter;font-style:normal;font-weight:400 600;font-display:swap;src:url(../fonts/inter-latin.woff2) format("woff2")}
+@font-face{font-family:"Space Grotesk";font-style:normal;font-weight:500 600;font-display:swap;src:url(../fonts/space-grotesk-latin.woff2) format("woff2")}
 :root{color-scheme:light dark;
 --bg:light-dark(#ffffff,#07130d);--ink:light-dark(#0b0b10,#e8f1eb);--mute:light-dark(#59616b,#9db0a5);
 --line:light-dark(#e4e7ea,#1e3329);--mist:light-dark(#eafaf2,#0e2219);--green:light-dark(#00a862,#1cc47c);

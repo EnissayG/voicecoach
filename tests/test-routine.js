@@ -22,6 +22,19 @@ console.log("Choix du jour");
   ok(ca !== cc, `les catégories changent d'un jour à l'autre (${ca} / ${cc})`);
   ok(a.scenario.id !== c.scenario.id, "le scénario change d'un jour à l'autre");
   ok(a.phrases.every((p) => p.niveau === 1), "sans historique, tout est au niveau 1");
+  // Sans historique, sur 60 jours : aucune phrase ne revient le lendemain, ni dans la même journée.
+  let rep = 0, doublons = 0;
+  let hier = new Set();
+  for (let k = 0; k < 60; k++) {
+    const d = new Date(Date.UTC(2026, 11, 1 + k)).toISOString().slice(0, 10);
+    const c = R.choisirDuJour(P, SC, [], d);
+    const ids = [c.echauffement.id, ...c.phrases.map((p) => p.id)];
+    if (new Set(ids).size !== ids.length) doublons++;
+    rep += ids.filter((id) => hier.has(id)).length;
+    hier = new Set(ids);
+  }
+  ok(rep === 0, `sans historique, aucune phrase répétée d'un jour à l'autre sur 60 jours (${rep})`);
+  ok(doublons === 0, "aucune phrase en double dans une même journée");
 }
 
 console.log("\nNiveaux selon les jours précédents");

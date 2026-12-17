@@ -2,7 +2,7 @@
 
 Une app web statique pour pratiquer l'affirmation de soi à l'oral. Tu dis une phrase, l'app analyse ta voix **dans le navigateur** et te donne un indice d'assurance sur 100 : fins de phrases (↘ / → / ↗), hauteur par rapport à ta voix posée, débit, pauses, volume du dernier mot et tics de langage.
 
-Le son ne quitte jamais l'appareil. Il n'y a ni backend, ni clé d'API, ni étape de build : le site est déployé tel quel sur Netlify à partir de GitHub.
+Le son ne quitte jamais l'appareil. Il n'y a ni backend, ni clé d'API, ni appel externe (les polices sont hébergées avec le site), ni étape de build : le site est déployé tel quel sur Netlify à partir de GitHub.
 
 ## Ce que fait l'app
 
@@ -30,6 +30,7 @@ js/calibration.js     calibration guidée (calculs purs + interface)
 js/routine.js         routine du jour et progression (calculs purs + interface)
 data/phrases.json     banque de phrases
 data/scenarios.json   scénarios en quatre répliques
+fonts/                polices Inter et Space Grotesk (licence OFL), hébergées avec le site
 tests/                tests Node et générateur de voix synthétiques
 ```
 

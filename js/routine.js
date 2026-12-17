@@ -15,10 +15,6 @@ const RoutineCalc = ((M) => {
   const jourCle = (d = new Date()) => `${d.getFullYear()}-${deux(d.getMonth() + 1)}-${deux(d.getDate())}`;
   const numJour = (cle) => { const [a, m, j] = cle.split("-").map(Number); return Math.round(Date.UTC(a, m - 1, j) / 864e5); };
   function hash(s) { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
-  function rng(graine) {
-    let a = graine >>> 0;
-    return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-  }
 
   // Niveau par catégorie, d'après les séances des jours précédents seulement (le choix reste stable toute la journée).
   // Monte d'un niveau si au moins 2 des 3 dernières phrases de la catégorie sont réussies, dont la dernière ;
@@ -42,26 +38,40 @@ const RoutineCalc = ((M) => {
   }
 
   // Choix du jour : 5 catégories qui tournent d'un jour à l'autre, une phrase par catégorie au niveau de l'utilisateur,
-  // une phrase d'échauffement de niveau 1 et un scénario.
+  // une phrase d'échauffement de niveau 1 et un scénario. Chaque catégorie avance d'une phrase à chacun de ses
+  // passages (rotation), même sans historique ; les phrases vues dans les 7 derniers jours sont sautées si possible.
   function choisirDuJour(phrases, scenarios, sessions, cle) {
-    const n = numJour(cle), r = rng(hash(cle));
+    const n = numJour(cle);
     const niv = niveaux(sessions, cle);
     const recents = new Set();
     for (const se of sessions) if (se && se.date < cle && numJour(se.date) >= n - 7) for (const e of se.etapes || []) if (e.phraseId) recents.add(e.phraseId);
-    const tirer = (liste) => {
-      const frais = liste.filter((p) => !recents.has(p.id));
-      const l = frais.length ? frais : liste;
-      return l.length ? l[Math.floor(r() * l.length)] : null;
+    const pris = new Set();
+    // passage = combien de fois la catégorie a déjà été tirée avant ce créneau
+    const tirer = (liste, passage, graine) => {
+      const l = liste.slice().sort((a, b) => (a.id < b.id ? -1 : 1));
+      if (!l.length) return null;
+      const depart = (passage + (hash(graine) % l.length)) % l.length;
+      for (const eviter of [true, false]) {
+        for (let k = 0; k < l.length; k++) {
+          const p = l[(depart + k) % l.length];
+          if (pris.has(p.id) || (eviter && recents.has(p.id))) continue;
+          pris.add(p.id);
+          return p;
+        }
+      }
+      return l[depart];
     };
-    const cats = [0, 1, 2, 3, 4].map((i) => CATEGORIES[(n * 5 + i) % CATEGORIES.length]);
-    const choisies = cats.map((c) => {
-      const L = niv[c] || 1;
+    const NB = CATEGORIES.length;
+    const choisies = [0, 1, 2, 3, 4].map((i) => {
+      const g = n * 5 + i, c = CATEGORIES[g % NB], L = niv[c] || 1;
       let cand = phrases.filter((p) => p.categorie === c && p.niveau === L);
       if (!cand.length) cand = phrases.filter((p) => p.categorie === c);
-      return tirer(cand);
+      return tirer(cand, Math.floor(g / NB), c);
     }).filter(Boolean);
-    const catEchauffement = CATEGORIES[(n * 5 + 5) % CATEGORIES.length];
-    const echauffement = tirer(phrases.filter((p) => p.categorie === catEchauffement && p.niveau === 1)) || tirer(phrases.filter((p) => p.niveau === 1));
+    // L'échauffement prend la catégorie suivante, avec sa propre rotation (décalée) pour ne pas répéter la phrase de demain.
+    const g = n * 5 + 5, catEchauffement = CATEGORIES[g % NB];
+    const echauffement = tirer(phrases.filter((p) => p.categorie === catEchauffement && p.niveau === 1), Math.floor(g / NB) + 2, catEchauffement)
+      || tirer(phrases.filter((p) => p.niveau === 1), n, "echauffement");
     const scenario = scenarios.length ? scenarios[n % scenarios.length] : null;
     return { echauffement, phrases: choisies, scenario, niveaux: niv };
   }
@@ -317,7 +327,7 @@ const Routine = typeof document === "undefined" ? null : (() => {
     return `<div class="condense">
         <div class="indice-mini num" aria-label="Indice ${res.score.indice ?? "non calculé"} sur 100">${res.score.indice ?? "–"}<small>/100</small></div>
         <div><p>${fin ? FL[fin.direction] : "fin n/d"} · ${fr(res.debit.articulation)} syll./s${res.pauseDecision !== null ? " · pause " + fr(res.pauseDecision) + " s" : ""}${res.hauteur.ecartSt !== undefined ? ` · ${res.hauteur.ecartSt >= 0 ? "+" : "−"}${fr(Math.abs(res.hauteur.ecartSt))} demi-ton` : ""}</p>
-        <audio controls preload="metadata" src="${url}"></audio></div>
+        <audio controls preload="none" src="${url}"></audio></div>
       </div>
       ${criteresHtml(crit)}
       <p class="verdict-etape">${ok ? ICONES.ok + "<span><strong>Étape réussie.</strong> Refais-la pour confirmer, ou passe à la suite.</span>" : ICONES.moyen + "<span>Pas encore : refais la prise en visant le critère manquant, ou passe à la suite.</span>"}</p>`;
