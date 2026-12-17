@@ -1,0 +1,914 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+</head>
+<body>
+<title>Coach voix</title>
+<meta name="claude:search" content="Outil d'entraînement à la prise de parole qui analyse un enregistrement de voix dans le navigateur : hauteur, fins de phrases qui montent ou descendent, débit, volume du dernier mot et tics de langage. On importe ou enregistre une phrase, puis on obtient un indice d'assurance sur 100, un graphique de la voix, des exercices et un historique de progression. Ressemble à un accordeur vocal ou à un coach d'élocution.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#07130d);--ink:light-dark(#0b0b10,#e8f1eb);--mute:light-dark(#59616b,#9db0a5);
+--line:light-dark(#e4e7ea,#1e3329);--mist:light-dark(#eafaf2,#0e2219);--green:light-dark(#00a862,#1cc47c);
+--green-ink:light-dark(#ffffff,#04140c);--card:light-dark(#ffffff,#0b1a12);--band:light-dark(#f4f6f8,#0c1a13);
+--ok:#0aac23;--warn:#e9a20b;--bad:#dc3c3d;--dot:light-dark(#3d5a99,#8fb0ff);--grid:light-dark(#eceef1,#1a2c23)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:"Space Grotesk",Inter,system-ui,sans-serif;font-weight:600;letter-spacing:-.01em}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0}
+h2{font-size:22px;line-height:1.2;margin:0 0 12px}
+h3{font-size:17px;margin:0 0 4px}
+p{margin:0}
+.band{padding-block:clamp(22px,3.5vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+.top .wrap{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+.sub{color:var(--mute);margin-top:8px;max-width:60ch}
+.ref{display:flex;align-items:center;gap:8px;background:var(--mist);border-radius:999px;padding:6px 8px 6px 16px;font-weight:500}
+.ref input{width:76px;font:inherit;font-size:16px;padding:6px 8px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);text-align:center}
+.studio{background:var(--band)}
+.grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+label.l{display:block;font-weight:600;margin-bottom:6px}
+select,textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+textarea{min-height:92px;resize:vertical}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button,.btn{font:inherit;font-weight:600;font-size:16px;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+button:focus-visible,.btn:focus-within,select:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+button.main{background:var(--green);border-color:var(--green);color:var(--green-ink)}
+button[disabled]{opacity:.5;cursor:default}
+.drop{display:grid;place-items:center;text-align:center;gap:14px;border:2px dashed var(--line);border-radius:16px;padding:28px 16px;min-height:230px;background:var(--card)}
+.drop.over{border-color:var(--green);background:var(--mist)}
+.rec{width:96px;height:96px;border-radius:50%;border:0;background:var(--bad);color:#fff;display:grid;place-items:center;padding:0;box-shadow:0 0 0 8px light-dark(#fde8e8,#3a1414)}
+.rec.on{animation:pulse 1.2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 16px light-dark(#fde8e8,#3a1414)}}
+@media(prefers-reduced-motion:reduce){.rec.on{animation:none}}
+.meter{height:8px;width:min(260px,80%);background:var(--line);border-radius:4px;overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:var(--green)}
+.hint{color:var(--mute);font-size:14px}
+.status{min-height:24px;font-weight:500}
+.score{background:var(--green);color:var(--green-ink)}
+.score .wrap{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 28px;align-items:center}
+.big{font-size:clamp(64px,12vw,120px);line-height:.9}
+.big small{font-size:.3em;opacity:.8}
+.verdict{font-size:clamp(20px,2.6vw,28px);font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;line-height:1.2}
+.score audio{width:100%;max-width:420px;margin-top:12px}
+.lignes{display:grid;gap:2px;margin:0;padding:0;list-style:none}
+.lignes li{display:grid;grid-template-columns:28px 9.5em minmax(0,1fr);gap:8px;align-items:start;padding:10px 0;border-bottom:1px solid var(--line)}
+@media(max-width:520px){.lignes li{grid-template-columns:28px minmax(0,1fr)}.lignes li span:last-child{grid-column:2}}
+.ic{width:22px;height:22px;margin-top:1px}
+.chart{position:relative;margin-top:8px}
+.chart svg{display:block;width:100%;height:330px;touch-action:pan-y}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:6px 10px;border-radius:8px;white-space:nowrap;transform:translate(-50%,-110%)}
+.leg{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mute);margin-top:6px}
+.leg b{display:inline-block;width:18px;height:4px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.prio{counter-reset:p;display:grid;gap:12px;padding:0;margin:0;list-style:none}
+.prio li{counter-increment:p;display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px}
+.prio li::before{content:counter(p);font:600 20px/40px "Space Grotesk",sans-serif;text-align:center;border-radius:50%;background:var(--mist);color:var(--ink);height:40px}
+.coach{white-space:pre-wrap;background:var(--mist);border-radius:12px;padding:16px;margin-top:12px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:14px}
+details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.histo-row{display:grid;grid-template-columns:7.5em minmax(0,1fr) minmax(90px,30%) 3.2em;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.histo-row .bar{height:10px;background:var(--line);border-radius:5px;overflow:hidden}
+.histo-row .bar i{display:block;height:100%;background:var(--green);border-radius:5px}
+.histo-row .ph{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.histo-row .n{font:600 18px "Space Grotesk",sans-serif;text-align:right}
+@media(max-width:560px){.histo-row{grid-template-columns:minmax(0,1fr) auto;gap:6px 12px}.histo-row .n{order:2}.histo-row .ph{order:3;grid-column:1/-1;white-space:normal}.histo-row .bar{order:4;grid-column:1/-1}}
+@media(max-width:520px){.score .wrap{grid-template-columns:minmax(0,1fr)}}
+.muted{color:var(--mute)}
+.note{font-size:14px;color:var(--mute);max-width:75ch}
+textarea.copie{min-height:160px;font-size:14px;margin-top:10px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+
+<header class="band top">
+  <div class="wrap">
+    <div>
+      <h1>Coach voix</h1>
+      <p class="sub">Dis une phrase, et vois tout de suite si elle sonne posée : fins de phrases, hauteur, débit, volume, tics. L'analyse se fait dans ton navigateur.</p>
+    </div>
+    <label class="ref" for="refHz">Voix posée <input id="refHz" type="number" min="60" max="350" step="1" value="128" inputmode="numeric"> Hz</label>
+  </div>
+</header>
+
+<main>
+<section class="band studio">
+  <div class="wrap grid">
+    <div class="card">
+      <label class="l" for="preset">Phrase à pratiquer</label>
+      <select id="preset">
+        <option value="">Choisir une phrase…</option>
+        <option>Pas ce soir. Je me garde la soirée.</option>
+        <option>Ouais, sûrement. On se voit samedi.</option>
+        <option>C'est mon prix.</option>
+        <option>Je termine mon point.</option>
+        <option>Ça, c'est non. Par contre, je peux faire ça.</option>
+        <option>J'ai besoin de ta partie jeudi midi.</option>
+        <option value="calib">Texte de calibration (voix détendue)</option>
+      </select>
+      <label class="l" for="texte" style="margin-top:14px">Ce que tu dis <span class="muted" style="font-weight:400">(optionnel : sert à compter les tics)</span></label>
+      <textarea id="texte" placeholder="Ex. : Ouais, sûrement. On se voit samedi."></textarea>
+      <div class="row" style="margin-top:10px">
+        <button id="dicte" type="button" hidden>Dicter</button>
+        <button id="reanalyse" type="button" hidden>Réanalyser avec ce texte</button>
+      </div>
+      <p class="hint" style="margin-top:12px">Exercice d'échelle : dis la même phrase trois fois, comme une question, plate, puis affirmée. Compare les trois indices dans l'historique.</p>
+    </div>
+    <div class="drop" id="drop">
+      <button id="rec" class="rec" type="button" aria-label="Enregistrer" hidden>
+        <svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+      </button>
+      <div class="meter" id="meter" hidden><i></i></div>
+      <p id="recHint" class="hint" hidden>Appuie pour enregistrer, appuie encore pour arrêter (60 s max).</p>
+      <label class="btn" for="fichier"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0-5 5m5-5 5 5M5 20h14" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Importer un mémo vocal</label>
+      <input id="fichier" type="file" accept="audio/*,.m4a,.wav,.mp3,.ogg,.webm,.aac,.flac,.opus" hidden>
+      <p class="hint" id="dropHint">Ou glisse un fichier ici : m4a du Dictaphone, wav d'Audacity, mp3…</p>
+      <p class="status" id="status" role="status" aria-live="polite"></p>
+    </div>
+  </div>
+</section>
+
+<section id="resultat" hidden>
+  <div class="band score">
+    <div class="wrap">
+      <div class="big num" id="indice">0<small>/100</small></div>
+      <div>
+        <p class="verdict" id="verdict"></p>
+        <p id="sousverdict" style="margin-top:6px;opacity:.9"></p>
+        <audio id="lecteur" controls preload="metadata"></audio>
+      </div>
+    </div>
+  </div>
+  <div class="band">
+    <div class="wrap grid">
+      <div>
+        <h2>En bref</h2>
+        <ul class="lignes" id="lignes"></ul>
+        <div class="row" style="margin-top:16px">
+          <button id="calibrer" type="button">Utiliser comme voix posée</button>
+        </div>
+      </div>
+      <div>
+        <h2>À travailler</h2>
+        <ol class="prio" id="prio"></ol>
+        <div id="motsConseils" style="margin-top:14px"></div>
+      </div>
+    </div>
+  </div>
+  <div class="band" style="padding-top:0">
+    <div class="wrap">
+      <h2>Ta voix</h2>
+      <div class="chart" id="chart"><svg id="svg" role="img" aria-label="Courbe de la hauteur et du volume de la voix"></svg><div class="tip" id="tip" hidden></div></div>
+      <div class="leg"><span><b style="background:var(--ok)"></b>fin qui descend</span><span><b style="background:var(--bad)"></b>fin qui monte</span><span><b style="background:var(--warn)"></b>fin plate</span><span><b style="background:var(--mute);height:2px"></b>ta voix posée</span></div>
+      <details style="margin-top:14px">
+        <summary>Phrase par phrase</summary>
+        <div class="scroll"><table class="stack" id="table"><thead><tr><th>#</th><th>Début</th><th>Durée</th><th>Fin de la voix</th><th>Variation</th><th>Pause après</th><th>Dernier mot</th></tr></thead><tbody></tbody></table></div>
+      </details>
+    </div>
+  </div>
+  <div class="band" style="background:var(--band)">
+    <div class="wrap">
+      <h2>Coaching</h2>
+      <div class="row">
+        <button id="coacher" class="main" type="button" hidden>Demander le coaching à Claude</button>
+        <button id="ecouter" type="button" hidden>Écouter</button>
+        <button id="copier" type="button">Copier le rapport</button>
+      </div>
+      <p class="hint" id="coachHint" style="margin-top:10px">Copie le rapport et colle-le dans ta conversation avec Claude pour un coaching avec tout ton contexte.</p>
+      <div class="coach" id="coach" hidden></div>
+      <textarea class="copie" id="copie" readonly hidden aria-label="Rapport à copier"></textarea>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>Historique</h2>
+    <p class="hint" id="histoEtat"></p>
+    <div id="histo"></div>
+    <p class="note" style="margin-top:20px">Repères indicatifs : compare-toi surtout à toi-même, avec le même micro et dans la même pièce. En français, une voix qui monte avant une virgule est normale ; c'est la fin de l'énoncé qui doit descendre. Le son ne quitte jamais ton appareil ; seul le rapport chiffré est envoyé si tu demandes le coaching.</p>
+  </div>
+</section>
+</main>
+
+<script>
+// Analyse vocale (port JavaScript de analyse_voix.py). Fonctions pures : aucune dépendance au DOM.
+const REP = {
+  pauseMin: 0.25, finEnoncePause: 0.6, fenetreFin: 0.4, monte: 1.5, descend: -1.5,
+  debitMin: 3.8, debitMax: 5.5, hautOk: 1.0, hautHaute: 2.5, chuteDb: 6,
+  varBasse: 1.5, varHaute: 4.5, plancher: 65, plafond: 350,
+};
+
+const hzVersSt = (hz) => 12 * Math.log2(hz / 100);
+const stVersHz = (st) => 100 * Math.pow(2, st / 12);
+
+function centile(arr, p) {
+  const a = arr.filter((v) => !Number.isNaN(v)).sort((x, y) => x - y);
+  if (!a.length) return NaN;
+  const i = (a.length - 1) * p / 100, lo = Math.floor(i), hi = Math.ceil(i);
+  return a[lo] + (a[hi] - a[lo]) * (i - lo);
+}
+const mediane = (arr) => centile(arr, 50);
+const moyenne = (a) => a.reduce((s, v) => s + v, 0) / a.length;
+const ecartType = (a) => { const m = moyenne(a); return Math.sqrt(moyenne(a.map((v) => (v - m) ** 2))); };
+
+function choisirCanal(canaux) {
+  if (canaux.length === 1) return canaux[0];
+  const rms = canaux.map((c) => { let s = 0; for (let i = 0; i < c.length; i += 7) s += c[i] * c[i]; return s; });
+  const max = Math.max(...rms), min = Math.min(...rms);
+  if (max > 0 && min < max / 100) return canaux[rms.indexOf(max)]; // canal quasi muet : on garde le bon
+  const n = canaux[0].length, out = new Float32Array(n);
+  for (const c of canaux) for (let i = 0; i < n; i++) out[i] += c[i] / canaux.length;
+  return out;
+}
+
+function sousEchantillonner(x, sr) {
+  const d = Math.max(1, Math.round(sr / 11025));
+  if (d === 1) return { y: Float32Array.from(x), sr2: sr };
+  const n = Math.floor(x.length / d), y = new Float32Array(n);
+  for (let i = 0; i < n; i++) { let s = 0; for (let k = 0; k < d; k++) s += x[i * d + k]; y[i] = s / d; }
+  return { y, sr2: sr / d };
+}
+
+// Volume en dB (fenêtre de Hann de 64 ms, pas de 10 ms)
+function volume(y, sr2) {
+  const hop = 0.01, W = Math.round(0.064 * sr2), w = new Float32Array(W);
+  let sw = 0;
+  for (let i = 0; i < W; i++) { w[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * (i + 0.5) / W); sw += w[i]; }
+  const t = [], db = [];
+  for (let c = W / 2; c + W / 2 <= y.length; c += hop * sr2) {
+    const s = Math.round(c - W / 2);
+    let e = 0;
+    for (let i = 0; i < W; i++) e += w[i] * y[s + i] * y[s + i];
+    t.push(c / sr2);
+    db.push(10 * Math.log10(e / sw / 4e-10 + 1e-12));
+  }
+  return { t, db };
+}
+
+function seuilParole(db) {
+  const bruit = centile(db, 10), crete = centile(db, 99);
+  return Math.max(crete - 25, bruit + 0.35 * (crete - bruit));
+}
+
+// Hauteur par YIN, sur la même grille de temps que le volume. Retourne des demi-tons (réf. 100 Hz) ou NaN.
+function hauteur(y, sr2, t, db, gate, plancher = REP.plancher, plafond = REP.plafond) {
+  const tauMin = Math.max(2, Math.floor(sr2 / plafond)), tauMax = Math.ceil(sr2 / plancher);
+  const W = Math.round(0.032 * sr2);
+  const d = new Float64Array(tauMax + 2), cm = new Float64Array(tauMax + 2);
+  const st = new Array(t.length).fill(NaN);
+  for (let k = 0; k < t.length; k++) {
+    if (db[k] < gate) continue;
+    const s = Math.round(t[k] * sr2 - (W + tauMax) / 2);
+    if (s < 0 || s + W + tauMax + 1 >= y.length) continue;
+    for (let tau = 1; tau <= tauMax + 1; tau++) {
+      let sum = 0;
+      for (let j = 0; j < W; j++) { const v = y[s + j] - y[s + j + tau]; sum += v * v; }
+      d[tau] = sum;
+    }
+    let run = 0;
+    for (let tau = 1; tau <= tauMax + 1; tau++) { run += d[tau]; cm[tau] = run > 0 ? d[tau] * tau / run : 1; }
+    let tau = -1;
+    for (let q = tauMin; q <= tauMax; q++) {
+      if (cm[q] < 0.15) { while (q + 1 <= tauMax && cm[q + 1] < cm[q]) q++; tau = q; break; }
+    }
+    if (tau < 0) {
+      let best = tauMin;
+      for (let q = tauMin; q <= tauMax; q++) if (cm[q] < cm[best]) best = q;
+      if (cm[best] < 0.25) tau = best; else continue;
+    }
+    let tp = tau;
+    const a = cm[tau - 1], b = cm[tau], c = cm[tau + 1], den = a - 2 * b + c;
+    if (den > 0) tp = tau + 0.5 * (a - c) / den;
+    const f = sr2 / tp;
+    if (f >= plancher && f <= plafond) st[k] = hzVersSt(f);
+  }
+  // erreurs d'octave, lissage médian (5 trames), bribes < 40 ms
+  const med = mediane(st);
+  if (Number.isNaN(med)) return st;
+  for (let k = 0; k < st.length; k++) {
+    let v = st[k];
+    if (Number.isNaN(v)) continue;
+    for (let r = 0; r < 2; r++) { if (v - med > 9) v -= 12; else if (v - med < -9) v += 12; }
+    st[k] = Math.abs(v - med) > 9 ? NaN : v;
+  }
+  let i = 0;
+  while (i < st.length) {
+    if (Number.isNaN(st[i])) { i++; continue; }
+    let j = i;
+    while (j < st.length && !Number.isNaN(st[j])) j++;
+    if (j - i < 4) for (let q = i; q < j; q++) st[q] = NaN;
+    else {
+      const seg = st.slice(i, j);
+      for (let q = i; q < j; q++) st[q] = mediane(seg.slice(Math.max(0, q - i - 2), q - i + 3));
+    }
+    i = j;
+  }
+  return st;
+}
+
+function segmenter(t, db, seuil, pauseMin, sonMin = 0.08) {
+  const blocs = [];
+  let deb = -1;
+  for (let k = 0; k < db.length; k++) {
+    const a = db[k] > seuil;
+    if (a && deb < 0) deb = k;
+    else if (!a && deb >= 0) { blocs.push([t[deb] - 0.005, t[k - 1] + 0.005]); deb = -1; }
+  }
+  if (deb >= 0) blocs.push([t[deb] - 0.005, t[t.length - 1] + 0.005]);
+  const fusion = [];
+  for (const b of blocs) {
+    if (fusion.length && b[0] - fusion[fusion.length - 1][1] < pauseMin) fusion[fusion.length - 1][1] = b[1];
+    else fusion.push([...b]);
+  }
+  return fusion.filter((b) => b[1] - b[0] >= sonMin);
+}
+
+function noyaux(t, db, seuil, st, dipMin = 2) {
+  const pics = [];
+  for (let k = 1; k < db.length - 1; k++) if (db[k] > db[k - 1] && db[k] >= db[k + 1] && db[k] > seuil) pics.push(k);
+  const g = [];
+  for (const k of pics) {
+    if (!g.length) { g.push(k); continue; }
+    const j = g[g.length - 1];
+    let creux = Infinity;
+    for (let q = j; q <= k; q++) creux = Math.min(creux, db[q]);
+    if (db[k] - creux >= dipMin) g.push(k);
+    else if (db[k] > db[j]) g[g.length - 1] = k;
+  }
+  return g.filter((k) => { for (let q = Math.max(0, k - 2); q <= Math.min(st.length - 1, k + 2); q++) if (!Number.isNaN(st[q])) return true; return false; })
+    .map((k) => ({ t: t[k], db: db[k] }));
+}
+
+function regression(xs, ys) {
+  const n = xs.length, mx = moyenne(xs), my = moyenne(ys);
+  let num = 0, den = 0;
+  for (let i = 0; i < n; i++) { num += (xs[i] - mx) * (ys[i] - my); den += (xs[i] - mx) ** 2; }
+  const pente = den > 0 ? num / den : 0;
+  return { pente, ordonnee: my - pente * mx };
+}
+
+function analyserFin(t, st, a, b) {
+  const tv = [], sv = [];
+  for (let k = 0; k < t.length; k++) if (t[k] >= a && t[k] <= b && !Number.isNaN(st[k])) { tv.push(t[k]); sv.push(st[k]); }
+  if (tv.length < 8) return null;
+  const tFin = tv[tv.length - 1];
+  const tw = [], sw = [];
+  tv.forEach((x, i) => { if (x >= tFin - REP.fenetreFin) { tw.push(x); sw.push(sv[i]); } });
+  if (tw.length < 8) return null;
+  const { pente, ordonnee } = regression(tw, sw);
+  const delta = pente * (tw[tw.length - 1] - tw[0]);
+  const finVsPhrase = mediane(sv.filter((_, i) => tv[i] >= tFin - 0.15)) - mediane(sv);
+  let direction = "plat";
+  if (delta >= REP.monte) direction = "monte";
+  else if (delta <= REP.descend) direction = "descend";
+  else if (finVsPhrase <= -1.5) direction = "descend";
+  else if (finVsPhrase >= 2) direction = "monte";
+  return { direction, variation: delta, finVsPhrase, t0: tw[0], t1: tw[tw.length - 1], pente, ordonnee };
+}
+
+// ---------------- Texte ----------------
+const MARQUEURS = {
+  "hésitations": ["euh", "euhh", "heu", "hum", "hmm", "mmh"],
+  "tics": ["genre", "tsé", "t'sais", "tu sais", "tu vois", "faque", "fait que", "en fait", "ben", "bah", "beh",
+    "mettons", "style", "bref", "whatever"],
+  "atténuateurs": ["un peu", "peut-être", "peut être", "juste", "je pense", "j'pense", "je crois", "j'crois",
+    "je sais pas", "j'sais pas", "jsais pas", "chais pas", "sais pas", "j'imagine", "on dirait", "sorte de",
+    "plus ou moins", "si jamais", "si tu veux", "si ça te dérange pas", "je sais pas trop", "un petit peu"],
+  "justifications": ["parce que", "parce qu'", "c'est juste que", "c'est pas que", "c'est que", "mais",
+    "tu comprends", "comprends-tu"],
+  "excuses": ["désolé", "désolée", "je m'excuse", "excuse-moi", "excuse", "pardon", "s'cuse"],
+};
+const CONSEILS = {
+  "hésitations": "remplace le « euh » par un silence : une pause sonne réfléchie, un « euh » sonne perdu",
+  "tics": "« genre », « bah », « en fait » ne portent rien : coupe-les, commence directement par l'idée",
+  "atténuateurs": "« un peu », « juste », « je sais pas » affaiblissent ta décision : dis-la telle quelle",
+  "justifications": "« mais », « parce que » ouvrent un débat : décision, une raison au maximum, puis un plan",
+  "excuses": "ne t'excuse pas d'avoir un besoin : enlève « désolé »",
+};
+
+function syllabesTexte(t) {
+  let total = 0;
+  for (const mot of t.match(/[a-zàâäéèêëîïôöùûüçœæ]+/g) || []) {
+    const g = mot.match(/[aeiouyàâäéèêëîïôöùûüœæ]+/g) || [];
+    let n = g.length;
+    if (n > 1 && /[^aeiouyàâäéèêëîïôöùûü]es?$/.test(mot)) n -= 1;
+    total += g.length ? Math.max(n, 1) : 0;
+  }
+  return total;
+}
+
+function analyserTexte(texte) {
+  const t = texte.toLowerCase().replace(/[’`]/g, "'");
+  const mots = t.match(/[a-zàâäéèêëîïôöùûüçœæ'-]+/g) || [];
+  const tout = [];
+  for (const [cat, l] of Object.entries(MARQUEURS)) for (const e of l) tout.push([e, cat]);
+  tout.sort((a, b) => b[0].length - a[0].length);
+  const catDe = {};
+  for (const [e, c] of tout) if (!(e in catDe)) catDe[e] = c;
+  const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const motif = new RegExp("(?<![\\p{L}'])(" + tout.map(([e]) => esc(e)).join("|") + ")(?![\\p{L}])", "gu");
+  const trouves = {};
+  for (const m of t.matchAll(motif)) {
+    const c = catDe[m[1]];
+    trouves[c] = trouves[c] || {};
+    trouves[c][m[1]] = (trouves[c][m[1]] || 0) + 1;
+  }
+  const nComme = (t.match(/(?<![\p{L}])comme\s*,/gu) || []).length;
+  if (nComme) { trouves.tics = trouves.tics || {}; trouves.tics["comme,"] = nComme; }
+  let total = 0;
+  for (const c of Object.values(trouves)) for (const n of Object.values(c)) total += n;
+  return { texte: texte.trim(), nbMots: mots.length, marqueurs: trouves, total, syllabes: syllabesTexte(t) };
+}
+
+// ---------------- Analyse complète ----------------
+function analyserSignal(canaux, sr, opts = {}) {
+  const x = choisirCanal(canaux);
+  const { y, sr2 } = sousEchantillonner(x, sr);
+  const { t, db } = volume(y, sr2);
+  if (t.length < 20) throw new Error("Enregistrement trop court.");
+  const seuil = seuilParole(db);
+  let st = hauteur(y, sr2, t, db, seuil - 10, opts.plancher, opts.plafond);
+  if (st.every((v) => Number.isNaN(v))) throw new Error("Aucune voix détectée (trop court, trop bas ou trop de bruit ?).");
+
+  const voise = st.map((v) => !Number.isNaN(v));
+  const infos = segmenter(t, db, seuil, REP.pauseMin).map(([a, b]) => {
+    let n = 0, nv = 0;
+    const dbs = [];
+    for (let k = 0; k < t.length; k++) if (t[k] >= a && t[k] <= b) { n++; if (voise[k]) nv++; dbs.push(db[k]); }
+    return { a, b, vs: nv * 0.01, vf: n ? nv / n : 0, niv: centile(dbs, 90) };
+  });
+  const parole = infos.filter((x) => x.vs >= 0.1 && x.vf >= 0.4);
+  if (!parole.length) throw new Error("Aucune phrase détectée : parle plus près du micro.");
+  const refNiv = mediane(parole.map((x) => x.niv));
+  const blocs = [], ignores = [];
+  for (const x of infos) {
+    if (x.vs >= 0.1 && x.vf >= 0.4 && x.niv >= refNiv - 10) blocs.push([x.a, x.b]);
+    else if (x.b - x.a >= 0.2) ignores.push({ debut: x.a, fin: x.b, ecartDb: refNiv - x.niv, partVoisee: x.vf });
+  }
+  st = st.map((v, k) => (blocs.some(([a, b]) => t[k] >= a && t[k] <= b) ? v : NaN));
+  const nx = noyaux(t, db, seuil, st).filter((n) => blocs.some(([a, b]) => n.t >= a && n.t <= b));
+
+  const texte = (opts.texte || "").trim();
+  const pauses = blocs.map(([, b], k) => (k + 1 < blocs.length ? blocs[k + 1][0] - b : null));
+  let nEcrites = texte ? (texte.match(/[^.!?…]+[.!?…]+/g) || []).length : 0;
+  if (texte && /[^.!?…\s][^.!?…]*$/.test(texte)) nEcrites += 1;
+  let fins;
+  if (nEcrites) {
+    const ordre = pauses.map((p, k) => [p, k]).filter(([p]) => p !== null).sort((a, b) => b[0] - a[0]).map(([, k]) => k);
+    fins = new Set([...ordre.slice(0, Math.max(0, nEcrites - 1)), blocs.length - 1]);
+  } else {
+    fins = new Set(pauses.map((p, k) => (p === null || p >= REP.finEnoncePause ? k : -1)).filter((k) => k >= 0));
+  }
+
+  const phrases = blocs.map(([a, b], k) => {
+    const nn = nx.filter((n) => n.t >= a && n.t <= b);
+    return {
+      numero: k + 1, debut: a, fin: b, duree: b - a, pauseApres: pauses[k], finEnonce: fins.has(k),
+      syllabes: nn.length, finVoix: analyserFin(t, st, a, b),
+      chute: nn.length >= 3 ? mediane(nn.slice(0, -1).map((n) => n.db)) - nn[nn.length - 1].db : null,
+    };
+  });
+
+  const tempsParole = phrases[phrases.length - 1].fin - phrases[0].debut;
+  const phonation = phrases.reduce((s, p) => s + p.duree, 0);
+  const sv = st.filter((v) => !Number.isNaN(v));
+  const medSt = mediane(sv);
+  const h = {
+    medianeHz: stVersHz(medSt), medianeSt: medSt, variabilite: ecartType(sv),
+    basseHz: stVersHz(centile(sv, 10)), hauteHz: stVersHz(centile(sv, 90)),
+  };
+  if (opts.refHz) { h.refHz = opts.refHz; h.ecartSt = medSt - hzVersSt(opts.refHz); }
+
+  const tx = texte ? analyserTexte(texte) : null;
+  const sylAuto = nx.length;
+  const syl = tx && tx.syllabes ? tx.syllabes : sylAuto;
+  const d = {
+    syllabes: syl, source: tx && tx.syllabes ? "texte" : "acoustique", detectees: sylAuto,
+    debit: syl / tempsParole, articulation: syl / phonation, articulationAcoustique: sylAuto / phonation,
+  };
+  if (opts.refArt) d.ecartRefPct = 100 * (d.articulationAcoustique / opts.refArt - 1);
+
+  const res = {
+    duree: x.length / sr, tempsParole, phonation, hauteur: h, debit: d,
+    pauses: { nombre: pauses.filter((p) => p !== null).length, moyenne: pauses.some((p) => p !== null) ? moyenne(pauses.filter((p) => p !== null)) : null },
+    phrases, ignores, texte: tx, courbes: { t, st, db, seuil },
+  };
+  res.score = calculerScore(res);
+  return res;
+}
+
+const EXERCICES = {
+  fins: ["Fins de phrases qui descendent", "Dis 5 phrases courtes en exagérant la descente sur le dernier mot, comme si tu posais un objet sur une table. Puis normalement : il doit rester une petite descente."],
+  hauteur: ["Revenir à ta voix posée", "Grande expiration, épaules relâchées, un « mmm » détendu, puis commence ta phrase à cette hauteur. Parle 10 % plus lentement."],
+  debit: ["Ralentir", "Une pause d'une seconde après chaque idée. Vise la sensation d'être un peu trop lent : à l'écoute, ça sonne posé."],
+  volume: ["Tenir le volume jusqu'au bout", "Vise ton dernier mot vers un point à 3 mètres. Il doit rester aussi clair que le premier, même s'il descend."],
+  mots: ["Moins de mots, plus de poids", "Garde seulement : décision + une raison au maximum + plan. Redis-la et laisse le silence après."],
+  monotone: ["Un peu plus de vie", "Mets en relief le mot important (un peu plus fort, un peu plus haut), puis laisse retomber la fin."],
+};
+
+function calculerScore(res) {
+  const parts = {};
+  const fins = res.phrases.filter((p) => p.finEnonce && p.finVoix).map((p) => p.finVoix);
+  if (fins.length) parts.fins = [35 * fins.reduce((s, f) => s + (f.direction === "descend" ? 1 : f.direction === "plat" ? 0.5 : 0), 0) / fins.length, 35];
+  const h = res.hauteur;
+  if (h.ecartSt !== undefined) parts.hauteur = [h.ecartSt <= REP.hautOk ? 20 : Math.max(0, 20 * (1 - (h.ecartSt - REP.hautOk) / 3.5)), 20];
+  const v = res.debit.articulation;
+  if (v) parts.debit = [v >= REP.debitMin && v <= REP.debitMax ? 20 : v < REP.debitMin ? Math.max(0, 20 * (1 - (REP.debitMin - v) / 1.5)) : Math.max(0, 20 * (1 - (v - REP.debitMax) / 1.7)), 20];
+  const ch = res.phrases.filter((p) => p.chute !== null);
+  if (ch.length) parts.volume = [15 * ch.filter((p) => p.chute < REP.chuteDb).length / ch.length, 15];
+  if (res.texte && res.texte.nbMots) parts.mots = [Math.max(0, 15 - 4 * Math.min(1, 30 / res.texte.nbMots) * res.texte.total), 15];
+  const tot = Object.values(parts).reduce((s, [p]) => s + p, 0), max = Object.values(parts).reduce((s, [, m]) => s + m, 0);
+  const prio = Object.entries(parts).map(([k, [p, m]]) => [k, p / m]).filter(([, r]) => r < 0.8).sort((a, b) => a[1] - b[1]).map(([k]) => k);
+  if (h.variabilite < REP.varBasse && prio.length < 3) prio.push("monotone");
+  return { indice: max ? Math.round(100 * tot / max) : null, parties: parts, priorites: prio.slice(0, 3) };
+}
+
+// ---------------- Rapport texte (à copier dans Claude) ----------------
+const fr = (x, n = 1) => (x === null || x === undefined || Number.isNaN(x) ? "n/d" : x.toFixed(n).replace(".", ","));
+const FL = { descend: "↘ descend", monte: "↗ monte", plat: "→ plate" };
+
+function resume(res) {
+  const h = res.hauteur, d = res.debit;
+  const fins = res.phrases.filter((p) => p.finEnonce && p.finVoix);
+  const nD = fins.filter((p) => p.finVoix.direction === "descend").length;
+  const nM = fins.filter((p) => p.finVoix.direction === "monte").length;
+  const lignes = [];
+  lignes.push({ cle: "fins", label: "Fins de phrases", etat: !fins.length ? "info" : nD === fins.length ? "ok" : nM ? "mal" : "moyen",
+    texte: fins.length ? `${nD} sur ${fins.length} descendent` + (nM ? `, ${nM} monte${nM > 1 ? "nt" : ""} comme une question` : "") : "pas assez de voix pour juger" });
+  if (h.ecartSt !== undefined) {
+    const e = h.ecartSt;
+    lignes.push({ cle: "hauteur", label: "Hauteur", etat: e <= REP.hautOk ? "ok" : e <= REP.hautHaute ? "moyen" : "mal",
+      texte: `${fr(h.medianeHz, 0)} Hz, ${fr(Math.abs(e))} demi-ton ${e >= 0 ? "au-dessus" : "en dessous"} de ta voix posée` });
+  } else lignes.push({ cle: "hauteur", label: "Hauteur", etat: "info", texte: `${fr(h.medianeHz, 0)} Hz` });
+  const v = h.variabilite;
+  lignes.push({ cle: "expr", label: "Expressivité", etat: v < REP.varBasse || v > REP.varHaute ? "moyen" : "ok",
+    texte: v < REP.varBasse ? `assez monotone (${fr(v)} demi-ton)` : v > REP.varHaute ? `très variable (${fr(v)} demi-tons), peut sonner nerveux` : `vivante mais contrôlée (${fr(v)} demi-tons)` });
+  const a = d.articulation;
+  lignes.push({ cle: "debit", label: "Débit", etat: a >= REP.debitMin && a <= REP.debitMax ? "ok" : "moyen",
+    texte: `${fr(a)} syllabes/s, ${a > REP.debitMax ? "rapide" : a < REP.debitMin ? "lent" : "posé"}` + (d.ecartRefPct !== undefined ? ` (${fr(Math.abs(d.ecartRefPct), 0)} % plus ${d.ecartRefPct > 0 ? "rapide" : "lent"} que ta calibration)` : "") });
+  const ch = res.phrases.filter((p) => p.chute !== null), nC = ch.filter((p) => p.chute >= REP.chuteDb).length;
+  if (ch.length) lignes.push({ cle: "volume", label: "Dernier mot", etat: nC ? "moyen" : "ok", texte: nC ? `ta voix s'éteint dans ${nC} phrase${nC > 1 ? "s" : ""} sur ${ch.length}` : "volume tenu jusqu'au bout" });
+  if (res.ignores.length) lignes.push({ cle: "ignores", label: "Passages écartés", etat: "moyen", texte: `${res.ignores.length} passage(s) trop faible(s) ou presque sans voix (à ${res.ignores.map((s) => fr(s.debut) + " s").join(", ")})` });
+  const tx = res.texte;
+  if (tx) {
+    const det = Object.values(tx.marqueurs).flatMap((c) => Object.entries(c).map(([e, n]) => `« ${e} »${n > 1 ? " ×" + n : ""}`)).join(", ");
+    lignes.push({ cle: "mots", label: "Mots", etat: tx.total ? "moyen" : "ok", texte: tx.total ? `${tx.total} tic(s) ou atténuateur(s) : ${det}` : `aucun tic en ${tx.nbMots} mots` });
+  }
+  return lignes;
+}
+
+function rapportTexte(res, meta = {}) {
+  const L = [];
+  L.push(`Analyse vocale${meta.nom ? " : " + meta.nom : ""}${meta.date ? " (" + meta.date + ")" : ""}`);
+  if (res.score.indice !== null) L.push(`Indice d'assurance : ${res.score.indice}/100`);
+  for (const l of resume(res)) L.push(`- ${l.label} : ${l.texte}`);
+  if (res.score.priorites.length) L.push("Priorités : " + res.score.priorites.map((k) => EXERCICES[k][0]).join(" ; "));
+  L.push("Phrase par phrase :");
+  for (const p of res.phrases) {
+    const f = p.finVoix;
+    L.push(`  ${p.numero}. ${fr(p.debut)} s, ${fr(p.duree)} s : ${f ? FL[f.direction] + " (" + (f.variation >= 0 ? "+" : "−") + fr(Math.abs(f.variation)) + " demi-ton)" : "fin n/d"}${p.finEnonce ? ", fin d'énoncé" : ""}${p.pauseApres !== null ? ", pause " + fr(p.pauseApres, 2) + " s" : ""}${p.chute !== null && p.chute >= REP.chuteDb ? ", dernier mot qui s'éteint" : ""}`);
+  }
+  if (res.texte) L.push(`Texte : « ${res.texte.texte} »`);
+  if (res.hauteur.refHz) L.push(`Voix posée de référence : ${fr(res.hauteur.refHz, 0)} Hz`);
+  return L.join("\n");
+}
+
+if (typeof module !== "undefined") module.exports = { REP, analyserSignal, analyserTexte, rapportTexte, resume, stVersHz, hzVersSt, EXERCICES, CONSEILS, fr, FL };
+
+</script>
+<script>
+{
+const $ = (s) => document.querySelector(s);
+const use = (n) => (window.claude && window.claude.use ? window.claude.use(n).then((x) => x, () => null) : Promise.resolve(null));
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const CALIB = "Ce matin, je me suis levé un peu plus tôt que d'habitude. J'ai pris le temps de boire mon café près de la fenêtre. Dehors, il faisait froid, mais le ciel était clair. Montréal en décembre, c'est souvent gris, alors une journée comme ça, ça fait du bien. Après, j'ai fait un peu de ménage, j'ai écouté de la musique, et j'ai pensé à ce que je voulais faire cette semaine. Rien de spécial, juste une journée calme.";
+const etat = { refHz: 128, refArt: null, histo: [], res: null, canaux: null, sr: 0, nom: "", url: null, rapport: "" };
+const LS = "coach-voix-v1";
+const lsLire = () => { try { return JSON.parse(localStorage.getItem(LS)) || {}; } catch (e) { return {}; } };
+const lsEcrire = () => { try { localStorage.setItem(LS, JSON.stringify({ refHz: etat.refHz, refArt: etat.refArt, histo: etat.histo.slice(0, 100) })); } catch (e) {} };
+let col = null;
+
+// ---------- Icônes d'état ----------
+const ICONES = {
+  ok: '<svg class="ic" viewBox="0 0 24 24" aria-label="bien"><circle cx="12" cy="12" r="11" fill="var(--ok)"/><path d="m7 12.5 3.2 3.2L17 9" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  moyen: '<svg class="ic" viewBox="0 0 24 24" aria-label="à surveiller"><path d="M12 2 23 21H1z" fill="var(--warn)"/><path d="M12 9v5m0 3.2v.3" stroke="#1a1200" stroke-width="2.4" stroke-linecap="round"/></svg>',
+  mal: '<svg class="ic" viewBox="0 0 24 24" aria-label="à corriger"><circle cx="12" cy="12" r="11" fill="var(--bad)"/><path d="m8 8 8 8m0-8-8 8" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>',
+  info: '<svg class="ic" viewBox="0 0 24 24" aria-label="info"><circle cx="12" cy="12" r="11" fill="var(--mute)"/><path d="M12 11v6m0-10v.3" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>',
+};
+
+const dire = (m) => { $("#status").textContent = m; };
+
+// ---------- Analyse ----------
+async function decoder(blob) {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  const ctx = new AC();
+  const buf = await blob.arrayBuffer();
+  const audio = await new Promise((ok, ko) => { const p = ctx.decodeAudioData(buf, ok, ko); if (p && p.then) p.then(ok, ko); });
+  const canaux = [];
+  for (let c = 0; c < audio.numberOfChannels; c++) canaux.push(audio.getChannelData(c));
+  ctx.close && ctx.close();
+  return { canaux, sr: audio.sampleRate };
+}
+
+async function traiter(blob, nom) {
+  dire("Analyse en cours…");
+  try {
+    const { canaux, sr } = await decoder(blob);
+    etat.canaux = canaux; etat.sr = sr; etat.nom = nom;
+    if (etat.url) URL.revokeObjectURL(etat.url);
+    etat.url = URL.createObjectURL(blob);
+    $("#lecteur").src = etat.url;
+    await new Promise((r) => setTimeout(r, 30));
+    analyser(true);
+  } catch (e) {
+    dire(e && e.message && !/decode/i.test(e.message) ? e.message : "Impossible de lire ce fichier. Essaie un wav, m4a ou mp3.");
+  }
+}
+
+function analyser(sauver) {
+  try {
+    const res = analyserSignal(etat.canaux, etat.sr, { refHz: etat.refHz, refArt: etat.refArt, texte: $("#texte").value });
+    etat.res = res;
+    const d = new Date();
+    etat.rapport = rapportTexte(res, { nom: etat.nom, date: d.toLocaleString("fr-CA", { dateStyle: "medium", timeStyle: "short" }) });
+    afficher(res);
+    dire("");
+    $("#reanalyse").hidden = false;
+    if (sauver) sauverAnalyse(res, d);
+  } catch (e) { dire(e.message || "Analyse impossible."); }
+}
+
+// ---------- Affichage ----------
+function afficher(res) {
+  $("#resultat").hidden = false;
+  const sc = res.score, lignes = resume(res);
+  $("#indice").innerHTML = (sc.indice ?? "–") + "<small>/100</small>";
+  const p0 = sc.priorites[0];
+  $("#verdict").textContent = !p0 ? "Posé et affirmé. Garde ça." : p0 === "fins" ? "Tes fins de phrases sonnent comme des questions." : p0 === "hauteur" ? "Ta voix monte au-dessus de ta voix posée." : p0 === "debit" ? "Tu parles un peu vite." : p0 === "volume" ? "Ta voix s'éteint sur le dernier mot." : p0 === "mots" ? "Trop de mots qui affaiblissent la phrase." : "Ta voix manque un peu de relief.";
+  const fins = lignes.find((l) => l.cle === "fins");
+  $("#sousverdict").textContent = (etat.nom ? etat.nom + " · " : "") + fr(res.tempsParole) + " s de parole · " + (fins ? fins.texte : "");
+  $("#lignes").innerHTML = lignes.map((l) => `<li>${ICONES[l.etat]}<strong>${esc(l.label)}</strong><span>${esc(l.texte)}</span></li>`).join("");
+  $("#prio").innerHTML = sc.priorites.length ? sc.priorites.map((k) => `<li><div><h3>${esc(EXERCICES[k][0])}</h3><p>${esc(EXERCICES[k][1])}</p></div></li>`).join("") : '<li><div><h3>Rien de prioritaire</h3><p>Refais la même phrase pour vérifier que c\'est constant, puis passe à une phrase plus difficile.</p></div></li>';
+  const m = res.texte && res.texte.marqueurs ? Object.keys(res.texte.marqueurs) : [];
+  $("#motsConseils").innerHTML = m.map((c) => `<p style="margin-top:6px"><strong>${esc(c[0].toUpperCase() + c.slice(1))}</strong> : ${esc(CONSEILS[c])}</p>`).join("");
+  $("#table tbody").innerHTML = res.phrases.map((p) => {
+    const f = p.finVoix;
+    return `<tr><td>${p.numero}</td><td>${fr(p.debut)} s</td><td>${fr(p.duree)} s</td><td>${f ? FL[f.direction] + (p.finEnonce ? "" : " (milieu)") : "n/d"}</td><td>${f ? (f.variation >= 0 ? "+" : "−") + fr(Math.abs(f.variation)) + " demi-ton" : "n/d"}</td><td>${p.pauseApres === null ? "fin" : fr(p.pauseApres, 2) + " s"}</td><td>${p.chute === null ? "n/d" : p.chute >= REP.chuteDb ? "s'éteint" : "tenu"}</td></tr>`;
+  }).join("");
+  $("#coach").hidden = true; $("#ecouter").hidden = true; $("#copie").hidden = true;
+  dessiner();
+}
+
+function dessiner() {
+  const res = etat.res, svg = $("#svg");
+  if (!res || $("#resultat").hidden) return;
+  const W = svg.clientWidth || 700, H = 330, ml = 44, mr = 14, hv = 58, top = 10, gap = 14, bas = 26;
+  const { t, st, db, seuil } = res.courbes;
+  const t0 = 0, t1 = t[t.length - 1] + 0.05;
+  const X = (x) => ml + (x - t0) / (t1 - t0) * (W - ml - mr);
+  const dbMax = Math.max(...db), dbMin = Math.min(...db);
+  const Yv = (v) => top + hv - (v - dbMin) / (dbMax - dbMin || 1) * hv;
+  const sv = st.filter((v) => !Number.isNaN(v));
+  let lo = Math.min(...sv) - 1.5, hi = Math.max(...sv) + 1.5;
+  const ref = res.hauteur.refHz ? hzVersSt(res.hauteur.refHz) : null;
+  if (ref !== null) { lo = Math.min(lo, ref - 1.5); hi = Math.max(hi, ref + 1.5); }
+  const py0 = top + hv + gap, py1 = H - bas;
+  const Y = (s) => py1 - (s - lo) / (hi - lo) * (py1 - py0);
+  let o = `<rect x="0" y="0" width="${W}" height="${H}" fill="transparent"/>`;
+  for (const p of res.phrases) o += `<rect x="${X(p.debut)}" y="${top}" width="${Math.max(1, X(p.fin) - X(p.debut))}" height="${py1 - top}" fill="var(--mist)"/>`;
+  for (const s of res.ignores) o += `<rect x="${X(s.debut)}" y="${top}" width="${Math.max(1, X(s.fin) - X(s.debut))}" height="${py1 - top}" fill="var(--grid)" opacity=".6"/>`;
+  const ticks = [60, 70, 80, 90, 100, 110, 120, 140, 160, 180, 200, 250, 300, 350].filter((h) => { const s = hzVersSt(h); return s >= lo && s <= hi; });
+  for (const h of ticks) { const y = Y(hzVersSt(h)); o += `<line x1="${ml}" x2="${W - mr}" y1="${y}" y2="${y}" stroke="var(--grid)"/><text x="${ml - 6}" y="${y + 4}" text-anchor="end" font-size="11" fill="var(--mute)">${h}</text>`; }
+  o += `<text x="${ml - 6}" y="${py0 - 2}" text-anchor="end" font-size="11" fill="var(--mute)">Hz</text>`;
+  const pas = t1 > 40 ? 10 : t1 > 12 ? 5 : t1 > 5 ? 2 : 1;
+  for (let s = 0; s <= t1; s += pas) o += `<text x="${X(s)}" y="${H - 8}" text-anchor="middle" font-size="11" fill="var(--mute)">${s} s</text>`;
+  let pv = "";
+  for (let k = 0; k < t.length; k += 2) pv += (k ? "L" : "M") + X(t[k]).toFixed(1) + " " + Yv(Math.max(db[k], dbMin)).toFixed(1);
+  o += `<path d="${pv}" fill="none" stroke="var(--mute)" stroke-width="1.2" opacity=".8"/>`;
+  o += `<text x="${ml - 6}" y="${top + 10}" text-anchor="end" font-size="11" fill="var(--mute)">vol.</text>`;
+  if (ref !== null) o += `<line x1="${ml}" x2="${W - mr}" y1="${Y(ref)}" y2="${Y(ref)}" stroke="var(--mute)" stroke-dasharray="5 4" stroke-width="1.4"/><text x="${W - mr}" y="${Y(ref) - 5}" text-anchor="end" font-size="11" fill="var(--mute)">ta voix posée</text>`;
+  let pts = "";
+  for (let k = 0; k < t.length; k++) if (!Number.isNaN(st[k])) pts += `M${X(t[k]).toFixed(1)} ${Y(st[k]).toFixed(1)}h0`;
+  o += `<path d="${pts}" stroke="var(--dot)" stroke-width="3.2" stroke-linecap="round"/>`;
+  const coul = { descend: "var(--ok)", monte: "var(--bad)", plat: "var(--warn)" }, sym = { descend: "↘", monte: "↗", plat: "→" };
+  for (const p of res.phrases) {
+    const f = p.finVoix; if (!f) continue;
+    const ya = Y(f.pente * f.t0 + f.ordonnee), yb = Y(f.pente * f.t1 + f.ordonnee);
+    o += `<line x1="${X(f.t0)}" y1="${ya}" x2="${X(f.t1)}" y2="${yb}" stroke="${coul[f.direction]}" stroke-width="${p.finEnonce ? 5 : 3}" stroke-linecap="round" stroke-opacity="${p.finEnonce ? 1 : .55}"/>`;
+    if (p.finEnonce) o += `<text x="${X(f.t1) + 4}" y="${Math.min(yb, ya) - 6}" font-size="14" font-weight="600" fill="var(--ink)">${sym[f.direction]}</text>`;
+  }
+  o += `<line id="cross" x1="0" x2="0" y1="${top}" y2="${py1}" stroke="var(--ink)" stroke-width="1" opacity="0"/>`;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.innerHTML = o;
+  svg.onpointermove = (e) => {
+    const r = svg.getBoundingClientRect(), x = e.clientX - r.left;
+    const tt = t0 + (x - ml) / (W - ml - mr) * (t1 - t0);
+    if (tt < 0 || tt > t1) return cacher();
+    let k = Math.max(0, Math.min(t.length - 1, Math.round((tt - t[0]) / 0.01)));
+    const ph = res.phrases.find((p) => tt >= p.debut && tt <= p.fin);
+    const hz = Number.isNaN(st[k]) ? null : stVersHz(st[k]);
+    const tip = $("#tip");
+    tip.textContent = fr(tt) + " s" + (hz ? " · " + fr(hz, 0) + " Hz" : " · pas de voix") + (ph ? " · phrase " + ph.numero + (ph.finVoix ? " " + FL[ph.finVoix.direction] : "") : "");
+    tip.hidden = false;
+    tip.style.left = Math.min(Math.max(x, 80), r.width - 80) + "px";
+    tip.style.top = (hz ? Y(st[k]) : py0) + "px";
+    const c = svg.querySelector("#cross"); c.setAttribute("x1", x); c.setAttribute("x2", x); c.setAttribute("opacity", ".35");
+  };
+  const cacher = () => { $("#tip").hidden = true; const c = svg.querySelector("#cross"); if (c) c.setAttribute("opacity", "0"); };
+  svg.onpointerleave = cacher;
+}
+const ro = new ResizeObserver(() => dessiner());
+ro.observe($("#chart"));
+
+// ---------- Historique ----------
+function resumeHisto(res, d) {
+  const fins = res.phrases.filter((p) => p.finEnonce && p.finVoix);
+  return {
+    kind: "analyse", ts: d.getTime(),
+    date: d.toLocaleString("fr-CA", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }),
+    nom: etat.nom.slice(0, 80), phrase: ($("#texte").value || "").trim().slice(0, 160),
+    indice: res.score.indice, fins: fins.filter((p) => p.finVoix.direction === "descend").length + "/" + fins.length,
+    hz: Math.round(res.hauteur.medianeHz), ecartSt: res.hauteur.ecartSt === undefined ? null : Math.round(res.hauteur.ecartSt * 10) / 10,
+    debit: Math.round(res.debit.articulation * 10) / 10, priorites: res.score.priorites,
+  };
+}
+async function sauverAnalyse(res, d) {
+  const h = resumeHisto(res, d);
+  if (col) { try { await col.doc("a" + h.ts).set(h); } catch (e) { etat.histo.unshift(h); rendreHisto(); } }
+  else { etat.histo.unshift(h); lsEcrire(); rendreHisto(); }
+}
+function rendreHisto() {
+  const l = etat.histo.slice().sort((a, b) => b.ts - a.ts).slice(0, 25);
+  $("#histo").innerHTML = l.length ? l.map((h) => `<div class="histo-row"><span class="muted">${esc(h.date)}</span><span class="ph">${esc(h.phrase || h.nom || "Sans texte")}<br><span class="muted" style="font-size:14px">fins ↘ ${esc(h.fins)}${h.ecartSt !== null && h.ecartSt !== undefined ? " · " + (h.ecartSt >= 0 ? "+" : "−") + fr(Math.abs(h.ecartSt)) + " demi-ton" : ""} · ${fr(h.debit)} syll./s</span></span><span class="bar"><i style="width:${Math.max(2, Math.min(100, +h.indice || 0))}%"></i></span><span class="n">${esc(h.indice ?? "–")}</span></div>`).join("")
+    : '<p class="muted">Tes analyses apparaîtront ici, avec ta progression d\'une prise à l\'autre.</p>';
+}
+
+// ---------- Voix posée ----------
+async function sauverProfil() {
+  if (col) { try { await col.doc("profil").set({ kind: "profil", refHz: etat.refHz, refArt: etat.refArt }); } catch (e) {} }
+  else lsEcrire();
+}
+let attente;
+$("#refHz").addEventListener("input", () => {
+  const v = +$("#refHz").value;
+  if (!(v >= 60 && v <= 350)) return;
+  etat.refHz = v;
+  clearTimeout(attente);
+  attente = setTimeout(() => { sauverProfil(); if (etat.canaux) analyser(false); }, 700);
+});
+$("#calibrer").addEventListener("click", () => {
+  if (!etat.res) return;
+  etat.refHz = Math.round(etat.res.hauteur.medianeHz);
+  etat.refArt = Math.round(etat.res.debit.articulationAcoustique * 100) / 100;
+  $("#refHz").value = etat.refHz;
+  sauverProfil();
+  analyser(false);
+  dire(`Voix posée réglée à ${etat.refHz} Hz.`);
+});
+
+// ---------- Entrées ----------
+$("#preset").addEventListener("change", (e) => { const v = e.target.value; if (v) $("#texte").value = v === "calib" ? CALIB : v; });
+$("#reanalyse").addEventListener("click", () => { if (etat.canaux) analyser(false); });
+$("#fichier").addEventListener("change", (e) => { const f = e.target.files[0]; if (f) traiter(f, f.name); e.target.value = ""; });
+const drop = $("#drop");
+drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("over"); });
+drop.addEventListener("dragleave", () => drop.classList.remove("over"));
+drop.addEventListener("drop", (e) => { e.preventDefault(); drop.classList.remove("over"); const f = e.dataTransfer.files[0]; if (f) traiter(f, f.name); });
+
+// Enregistrement direct, quand le navigateur le permet
+const fp = document.permissionsPolicy || document.featurePolicy;
+const micOk = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder) && !(fp && fp.allowsFeature && !fp.allowsFeature("microphone"));
+if (micOk) { $("#rec").hidden = false; $("#recHint").hidden = false; }
+let rec = null, flux = null, raf = 0, minuteur = 0;
+$("#rec").addEventListener("click", async () => {
+  if (rec) { rec.stop(); return; }
+  try {
+    flux = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+  } catch (e) { dire("Micro refusé ou indisponible ici : importe plutôt un mémo vocal."); $("#rec").hidden = true; $("#recHint").hidden = true; return; }
+  const morceaux = [];
+  rec = new MediaRecorder(flux);
+  rec.ondataavailable = (e) => e.data.size && morceaux.push(e.data);
+  rec.onstop = () => {
+    cancelAnimationFrame(raf); clearTimeout(minuteur);
+    flux.getTracks().forEach((t) => t.stop());
+    $("#rec").classList.remove("on"); $("#rec").setAttribute("aria-label", "Enregistrer"); $("#meter").hidden = true;
+    const blob = new Blob(morceaux, { type: rec.mimeType || "audio/webm" });
+    rec = null;
+    traiter(blob, "Enregistrement");
+  };
+  const AC = window.AudioContext || window.webkitAudioContext, ctx = new AC(), an = ctx.createAnalyser();
+  ctx.createMediaStreamSource(flux).connect(an);
+  const buf = new Float32Array(an.fftSize);
+  const boucle = () => { an.getFloatTimeDomainData(buf); let m = 0; for (const v of buf) m = Math.max(m, Math.abs(v)); $("#meter i").style.width = Math.min(100, m * 140) + "%"; raf = requestAnimationFrame(boucle); };
+  boucle();
+  rec.start();
+  minuteur = setTimeout(() => rec && rec.stop(), 60000);
+  $("#rec").classList.add("on"); $("#rec").setAttribute("aria-label", "Arrêter"); $("#meter").hidden = false;
+  dire("Enregistrement… parle, puis appuie pour arrêter.");
+});
+
+// ---------- Copier ----------
+$("#copier").addEventListener("click", async () => {
+  if (!etat.rapport) return;
+  try { await navigator.clipboard.writeText(etat.rapport); dire("Rapport copié. Colle-le dans ta conversation avec Claude."); }
+  catch (e) { const c = $("#copie"); c.value = etat.rapport; c.hidden = false; c.focus(); c.select(); dire("Copie automatique bloquée : le rapport est sélectionné, copie-le."); }
+});
+
+// ---------- Capacités Claude (quand la page est ouverte dans Claude) ----------
+(async () => {
+  const [db, user, sample, tts, dict] = await Promise.all([use("db"), use("user"), use("sample"), use("tts"), use("dictation")]);
+  if (sample) {
+    $("#coacher").hidden = false;
+    $("#coachHint").textContent = "Claude lit le rapport chiffré et ton historique, puis te donne ta priorité et un exercice.";
+    $("#coacher").addEventListener("click", async () => {
+      if (!etat.res) return;
+      const out = $("#coach"); out.hidden = false; out.textContent = "Claude réfléchit…";
+      $("#coacher").disabled = true;
+      const histo = etat.histo.slice().sort((a, b) => b.ts - a.ts).slice(1, 6).map((h) => `${h.date} : indice ${h.indice}, fins ↘ ${h.fins}, écart ${h.ecartSt ?? "n/d"} demi-ton, ${h.debit} syll./s, « ${h.phrase || "sans texte"} »`).join("\n") || "aucune";
+      const prompt = `Tu es un coach d'affirmation de soi. Réponds en français québécois familier, au tutoiement, ton direct et encourageant, jamais moqueur.
+L'utilisateur veut qu'on lui accorde plus de poids quand il parle : dire moins, plus clairement, sans perdre sa chaleur.
+Méthode : la décision d'abord, courte ; une raison au maximum ; de la chaleur sans recul ; un plan concret dit comme une affirmation ; assumer sans se défendre ; le silence après. Voix : fins d'énoncé qui descendent, débit posé, hauteur proche de sa voix posée, volume tenu jusqu'au dernier mot.
+En français, une montée avant une virgule est normale : seule la fin de l'énoncé doit descendre. Les mesures sont indicatives (micro de téléphone, analyse automatique).
+
+Analyse de son dernier enregistrement :
+${etat.rapport}
+
+Ses analyses précédentes (plus récente d'abord) :
+${histo}
+
+Réponds en 4 puces courtes, sans titre ni préambule :
+- Ce qui marche (cite une mesure)
+- La priorité n° 1 et pourquoi ça compte quand il parle à quelqu'un
+- Un exercice concret d'une minute
+- La phrase exacte à enregistrer ensuite
+S'il progresse par rapport aux prises précédentes, dis-le. Si une mesure semble douteuse (passage écarté, phrase trop courte), dis-le en quelques mots. 120 mots au maximum.`;
+      try {
+        const r = await sample(prompt, { onText: ({ text }) => { out.textContent = text; }, modelTier: "default", cache: false });
+        out.textContent = r.text;
+        if (tts) $("#ecouter").hidden = false;
+      } catch (e) {
+        if (e && e.code === "not_granted") { $("#coacher").hidden = true; out.textContent = "Coaching refusé ici. Copie le rapport et colle-le dans ta conversation avec Claude."; }
+        else out.textContent = (e && e.text) || "Le coaching n'a pas pu répondre. Réessaie dans un moment, ou copie le rapport.";
+      } finally { $("#coacher").disabled = false; }
+    });
+  }
+  if (tts) {
+    $("#ecouter").addEventListener("click", () => { const txt = $("#coach").textContent.replace(/^[-•]\s*/gm, ""); tts.speak(txt.slice(0, 2000)).catch(() => {}); });
+  }
+  if (dict) {
+    const b = $("#dicte"); b.hidden = false;
+    let actif = false, base = "";
+    dict.onFinal(({ text }) => { base = (base ? base + " " : "") + text; $("#texte").value = base; });
+    dict.onPartial(({ text }) => { $("#texte").value = (base ? base + " " : "") + text; });
+    dict.onState(({ state }) => { actif = state === "listening"; b.textContent = actif ? "Arrêter la dictée" : "Dicter"; });
+    b.addEventListener("click", () => {
+      if (actif) { dict.stop().catch(() => {}); return; }
+      base = $("#texte").value.trim();
+      dict.start().catch((e) => { if (e && e.code === "not_granted") b.hidden = true; });
+    });
+  }
+  const uid = user ? await user.id() : null;
+  if (db && uid) {
+    col = db.collection("data/users/" + uid);
+    $("#histoEtat").textContent = "Chargement de ton historique…";
+    const timer = setTimeout(() => { $("#histoEtat").textContent = "Historique pas encore joignable : tes nouvelles analyses s'enregistreront dès que possible."; }, 10000);
+    col.onSnapshot((snap) => {
+      const histo = [];
+      for (const d of snap.docs) {
+        const v = d.data();
+        if (v.kind === "profil") {
+          if (v.refHz && v.refHz !== etat.refHz) { etat.refHz = v.refHz; $("#refHz").value = v.refHz; }
+          etat.refArt = v.refArt || null;
+        } else if (v.kind === "analyse") histo.push(v);
+      }
+      etat.histo = histo;
+      rendreHisto();
+      if (!snap.metadata || !snap.metadata.fromCache) { clearTimeout(timer); $("#histoEtat").textContent = "Enregistré dans ton compte, visible seulement par toi."; }
+    }, () => { clearTimeout(timer); $("#histoEtat").textContent = "Historique indisponible pour l'instant."; });
+  }
+})();
+
+// ---------- Démarrage ----------
+const sauve = lsLire();
+if (sauve.refHz) { etat.refHz = sauve.refHz; $("#refHz").value = sauve.refHz; }
+if (sauve.refArt) etat.refArt = sauve.refArt;
+if (Array.isArray(sauve.histo)) etat.histo = sauve.histo;
+rendreHisto();
+if (!micOk) $("#dropHint").textContent = "Enregistre un mémo vocal (Dictaphone, Audacity…), puis importe-le ou glisse-le ici.";
+}
+</script>
+
+</body>
+</html>
