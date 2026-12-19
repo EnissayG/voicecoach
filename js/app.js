@@ -9,7 +9,13 @@ const CALIB = "Ce matin, je me suis levé un peu plus tôt que d'habitude. J'ai 
 const etat = { refHz: null, refArt: null, histo: [], res: null, canaux: null, sr: 0, nom: "", url: null, rapport: "" };
 const LS = "coach-voix-v1";
 const lsLire = () => { try { return JSON.parse(localStorage.getItem(LS)) || {}; } catch (e) { return {}; } };
-const lsEcrire = () => { try { localStorage.setItem(LS, JSON.stringify({ refHz: etat.refHz || lsLire().refHz || null, refArt: etat.refArt, histo: etat.histo.slice(0, 100) })); } catch (e) {} };
+// Fusionne avec ce qui est déjà enregistré : un autre onglet a pu ajouter des analyses entre-temps.
+const lsEcrire = () => {
+  const v = lsLire(), parTs = new Map();
+  for (const h of [...(Array.isArray(v.histo) ? v.histo : []), ...etat.histo]) parTs.set(h.ts, h);
+  etat.histo = [...parTs.values()].sort((a, b) => b.ts - a.ts).slice(0, 100);
+  try { localStorage.setItem(LS, JSON.stringify({ refHz: etat.refHz || v.refHz || null, refArt: etat.refArt, histo: etat.histo })); } catch (e) {}
+};
 let col = null;
 
 const dire = (m) => { $("#status").textContent = m; };
@@ -303,6 +309,11 @@ const sauve = lsLire();
 appliquerProfil();
 if (Array.isArray(sauve.histo)) etat.histo = sauve.histo;
 rendreHisto();
+// Un autre onglet a changé l'historique ou la voix posée.
+window.addEventListener("storage", (e) => {
+  if (e.key === Profil.CLE) appliquerProfil();
+  if (e.key === LS && !col) { const h = lsLire().histo; if (Array.isArray(h)) { etat.histo = h; rendreHisto(); } }
+});
 window.CoachVoix = { etat, analyser };
 if (!micOk) $("#dropHint").textContent = "Enregistre un mémo vocal (Dictaphone, Audacity…), puis importe-le ou glisse-le ici.";
 }
