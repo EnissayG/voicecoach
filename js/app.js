@@ -4,18 +4,9 @@ new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:no
 {
 const $ = (s) => document.querySelector(s);
 const use = (n) => (window.claude && window.claude.use ? window.claude.use(n).then((x) => x, () => null) : Promise.resolve(null));
-const { esc, ICONES, decoder, Profil } = CV;
+const { esc, ICONES, decoder } = CV, { Profil, Analyses, CLES } = Donnees;
 const CALIB = "Ce matin, je me suis levé un peu plus tôt que d'habitude. J'ai pris le temps de boire mon café près de la fenêtre. Dehors, il faisait froid, mais le ciel était clair. Montréal en décembre, c'est souvent gris, alors une journée comme ça, ça fait du bien. Après, j'ai fait un peu de ménage, j'ai écouté de la musique, et j'ai pensé à ce que je voulais faire cette semaine. Rien de spécial, juste une journée calme.";
 const etat = { refHz: null, refArt: null, histo: [], res: null, canaux: null, sr: 0, nom: "", url: null, date: null, rapport: "" };
-const LS = "coach-voix-v1";
-const lsLire = () => { try { return JSON.parse(localStorage.getItem(LS)) || {}; } catch (e) { return {}; } };
-// Fusionne avec ce qui est déjà enregistré : un autre onglet a pu ajouter des analyses entre-temps.
-const lsEcrire = () => {
-  const v = lsLire(), parTs = new Map();
-  for (const h of [...(Array.isArray(v.histo) ? v.histo : []), ...etat.histo]) parTs.set(h.ts, h);
-  etat.histo = [...parTs.values()].sort((a, b) => b.ts - a.ts).slice(0, 100);
-  try { localStorage.setItem(LS, JSON.stringify({ refHz: etat.refHz || v.refHz || null, refArt: etat.refArt, histo: etat.histo })); } catch (e) {}
-};
 let col = null;
 
 const dire = (m) => { $("#status").textContent = m; };
@@ -147,10 +138,10 @@ function resumeHisto(res, d) {
 }
 async function sauverAnalyse(res, d) {
   const h = resumeHisto(res, d);
-  const ajouter = () => { etat.histo = [h, ...etat.histo.filter((x) => x.ts !== h.ts)]; };
-  if (col) { try { await col.doc("a" + h.ts).set(h); } catch (e) { ajouter(); rendreHisto(); } }
-  else { ajouter(); lsEcrire(); rendreHisto(); }
+  if (col) { try { await col.doc("a" + h.ts).set(h); } catch (e) { etat.histo = [h, ...etat.histo.filter((x) => x.ts !== h.ts)]; rendreHisto(); } }
+  else { Analyses.ajouter(h); chargerHisto(); }
 }
+function chargerHisto() { etat.histo = Analyses.lire(); rendreHisto(); }
 function rendreHisto() {
   const l = etat.histo.slice().sort((a, b) => b.ts - a.ts).slice(0, 25);
   $("#histo").innerHTML = l.length ? l.map((h) => `<div class="histo-row"><span class="muted">${esc(h.date)}</span><span class="ph">${esc(h.phrase || h.nom || "Sans texte")}<br><span class="muted" style="font-size:14px">fins ↘ ${esc(h.fins)}${h.ecartSt !== null && h.ecartSt !== undefined ? " · " + (h.ecartSt >= 0 ? "+" : "−") + fr(Math.abs(h.ecartSt)) + " demi-ton" : ""} · ${fr(h.debit)} syll./s</span></span><span class="bar"><i style="width:${Math.max(2, Math.min(100, +h.indice || 0))}%"></i></span><span class="n">${esc(h.indice ?? "–")}</span></div>`).join("")
@@ -173,7 +164,6 @@ function appliquerProfil() {
 }
 async function sauverProfil() {
   if (col) { try { await col.doc("profil").set({ kind: "profil", refHz: etat.refHz, refArt: etat.refArt }); } catch (e) {} }
-  else lsEcrire();
 }
 document.addEventListener("cv:profil", () => {
   appliquerProfil();
@@ -313,14 +303,12 @@ S'il progresse par rapport aux prises précédentes, dis-le. Si une mesure sembl
 })();
 
 // ---------- Démarrage ----------
-const sauve = lsLire();
 appliquerProfil();
-if (Array.isArray(sauve.histo)) etat.histo = sauve.histo;
-rendreHisto();
+chargerHisto();
 // Un autre onglet a changé l'historique ou la voix posée.
 window.addEventListener("storage", (e) => {
-  if (e.key === Profil.CLE) appliquerProfil();
-  if (e.key === LS && !col) { const h = lsLire().histo; if (Array.isArray(h)) { etat.histo = h; rendreHisto(); } }
+  if (e.key === CLES.profil) appliquerProfil();
+  if (e.key === CLES.analyses && !col) chargerHisto();
 });
 window.CoachVoix = { etat, analyser };
 if (!micOk) $("#dropHint").textContent = "Enregistre un mémo vocal (Dictaphone, Audacity…), puis importe-le ou glisse-le ici.";

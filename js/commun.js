@@ -1,4 +1,4 @@
-// Outils partagés par l'interface, la calibration et la routine : stockage, profil de voix,
+// Outils partagés par l'interface, la calibration et la routine :
 // décodage audio, enregistrement au micro et widget « prise » (enregistrer ou importer).
 const CV = (() => {
   const $ = (s, r = document) => r.querySelector(s);
@@ -9,45 +9,6 @@ const CV = (() => {
     moyen: '<svg class="ic" viewBox="0 0 24 24" aria-label="à surveiller"><path d="M12 2 23 21H1z" fill="var(--warn)"/><path d="M12 9v5m0 3.2v.3" stroke="#1a1200" stroke-width="2.4" stroke-linecap="round"/></svg>',
     mal: '<svg class="ic" viewBox="0 0 24 24" aria-label="à corriger"><circle cx="12" cy="12" r="11" fill="var(--bad)"/><path d="m8 8 8 8m0-8-8 8" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>',
     info: '<svg class="ic" viewBox="0 0 24 24" aria-label="info"><circle cx="12" cy="12" r="11" fill="var(--mute)"/><path d="M12 11v6m0-10v.3" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>',
-  };
-
-  // ---------- Stockage local (toujours dans un try/catch) ----------
-  const lire = (cle, defaut) => {
-    try { const v = JSON.parse(localStorage.getItem(cle)); return v === null || v === undefined ? defaut : v; } catch (e) { return defaut; }
-  };
-  const ecrire = (cle, v) => { try { localStorage.setItem(cle, JSON.stringify(v)); return true; } catch (e) { return false; } };
-
-  // ---------- Profil de voix posée ----------
-  const Profil = {
-    CLE: "coach-voix-profil-v1",
-    CLE_HISTO: "coach-voix-calibrations-v1",
-    lire() { const p = lire(this.CLE, null); return p && typeof p === "object" && p.refHz >= 60 && p.refHz <= 350 ? p : null; },
-    // Remplace le profil. Une calibration complète est aussi ajoutée à l'historique (ou y remplace celle du même id).
-    ecrire(p, { historique = false } = {}) {
-      ecrire(this.CLE, p);
-      if (historique) {
-        const h = this.historique().filter((x) => !p.id || x.id !== p.id);
-        h.unshift(p);
-        ecrire(this.CLE_HISTO, h.slice(0, 50));
-      }
-      document.dispatchEvent(new CustomEvent("cv:profil", { detail: p }));
-    },
-    // Correction à la main, ou « Utiliser comme voix posée » : garde le reste du profil.
-    corriger(champs) {
-      const p = Object.assign({}, this.lire() || { date: new Date().toISOString(), prises: [] }, champs, { corrigeLe: new Date().toISOString() });
-      this.ecrire(p);
-    },
-    effacer() { try { localStorage.removeItem(this.CLE); } catch (e) {} document.dispatchEvent(new CustomEvent("cv:profil", { detail: null })); },
-    // « Revenir à l'ancienne valeur » : la calibration reste dans l'historique, marquée comme annulée.
-    annuler(id) { ecrire(this.CLE_HISTO, this.historique().map((x) => (x.id === id ? Object.assign({}, x, { annulee: true }) : x))); },
-    historique() { const h = lire(this.CLE_HISTO, []); return Array.isArray(h) ? h : []; },
-    // Ancienne valeur, pour l'afficher à côté de la nouvelle : profil, sinon réglage de l'ancienne version, sinon 128 Hz.
-    ancienneRef() {
-      const p = this.lire();
-      if (p) return p.refHz;
-      const v = lire("coach-voix-v1", {});
-      return v && v.refHz >= 60 && v.refHz <= 350 ? v.refHz : 128;
-    },
   };
 
   // ---------- Audio ----------
@@ -217,5 +178,5 @@ const CV = (() => {
   // Liste de critères cochés : icône + texte (jamais la couleur seule). c = [{ ok: true|false|null, texte }]
   const criteresHtml = (c) => `<ul class="criteres">${c.map((x) => `<li>${x.ok === null ? ICONES.info : x.ok ? ICONES.ok : ICONES.mal}<span>${esc(x.texte)}</span></li>`).join("")}</ul>`;
 
-  return { $, esc, ICONES, lire, ecrire, Profil, decoder, enregistrer, ouvrirCapture, creerPrise, criteresHtml, micOk };
+  return { $, esc, ICONES, decoder, enregistrer, ouvrirCapture, creerPrise, criteresHtml, micOk };
 })();

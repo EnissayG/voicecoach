@@ -214,7 +214,7 @@ if (typeof module !== "undefined") module.exports = CalibCalc;
 
 // ======================= Parcours guidé =======================
 const Calibration = typeof document === "undefined" ? null : (() => {
-  const { $, esc, ICONES, Profil, creerPrise, criteresHtml } = CV;
+  const { $, esc, ICONES, creerPrise, criteresHtml } = CV, { Profil, Seances } = Donnees;
   const C = CalibCalc;
   const TEXTES = [
     { titre: "Le matin calme", texte: "Ce matin, je me suis levé un peu plus tôt que d'habitude. J'ai pris le temps de boire mon café près de la fenêtre. Dehors, il faisait froid, mais le ciel était clair. Montréal en décembre, c'est souvent gris, alors une journée comme ça, ça fait du bien. Après, j'ai fait un peu de ménage, j'ai écouté de la musique, et j'ai pensé à ce que je voulais faire cette semaine. Rien de spécial, juste une journée calme." },
@@ -694,8 +694,7 @@ const Calibration = typeof document === "undefined" ? null : (() => {
     const out = [];
     const app = window.CoachVoix;
     if (app && app.etat) for (const h of app.etat.histo) out.push({ ts: h.ts, hz: h.hz });
-    const sessions = CV.lire("coach-voix-routines-v1", []);
-    if (Array.isArray(sessions)) for (const se of sessions) for (const et of se.etapes || []) if (et.hz) out.push({ ts: et.ts || se.ts, hz: et.hz });
+    for (const se of Seances.lire()) for (const et of se.etapes || []) if (et.hz) out.push({ ts: et.ts || se.ts, hz: et.hz });
     return out;
   }
   function verifierRecalibrage() {
