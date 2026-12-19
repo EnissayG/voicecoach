@@ -69,7 +69,7 @@
     b.im.classList.remove("la");
     b.im.src = `https://i.pinimg.com/236x/${image()}.jpg`;
   }
-  const bulles = Array.from({ length: mobile ? 18 : 40 }, (_, i) => {
+  const bulles = Array.from({ length: mobile ? 9 : 18 }, (_, i) => {
     const d = document.createElement("div"), vide = i % 3 === 2, t = Math.round(vide ? entre(8, 20) : entre(36, mobile ? 58 : 76));
     d.className = "bulle"; d.style.width = d.style.height = t + "px";
     const b = { d, t, im: null, x: 0, y: entre(0, innerHeight), vx: 0, vy: 0, monte: entre(0.25, 0.6), phase: entre(0, 6.3), rythme: entre(0.5, 1) };
