@@ -23,8 +23,9 @@ async function traiter(blob, nom) {
     etat.url = URL.createObjectURL(blob);
     $("#lecteur").src = etat.url;
     montrer(res, true);
+    $("#resultat").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
   } catch (e) {
-    dire(e && e.message && !/decode/i.test(e.message) ? e.message : "Impossible de lire ce fichier. Essaie un wav, m4a ou mp3.");
+    dire(e && e.message && !/decode/i.test(e.message) ? e.message : "Je n'arrive pas à lire ce fichier. Essaie un wav, un m4a ou un mp3.");
   }
 }
 
@@ -85,7 +86,7 @@ function chargerHisto() { etat.histo = Analyses.lire(); rendreHisto(); }
 function rendreHisto() {
   const l = etat.histo.slice().sort((a, b) => b.ts - a.ts).slice(0, 25);
   $("#histo").innerHTML = l.length ? l.map((h) => `<div class="histo-row"><span class="muted">${esc(h.date)}</span><span class="ph">${esc(h.phrase || h.nom || "Sans texte")}<br><span class="muted" style="font-size:14px">fins ↘ ${esc(h.fins)}${h.ecartSt !== null && h.ecartSt !== undefined ? " · " + (h.ecartSt >= 0 ? "+" : "−") + fr(Math.abs(h.ecartSt)) + " demi-ton" : ""} · ${fr(h.debit)} syll./s</span></span><span class="bar"><i style="width:${Math.max(2, Math.min(100, +h.indice || 0))}%"></i></span><span class="n">${esc(h.indice ?? "–")}</span></div>`).join("")
-    : '<p class="muted">Tes analyses apparaîtront ici, avec ta progression d\'une prise à l\'autre.</p>';
+    : '<p class="muted">Rien encore. Passe au studio, et tes prises s\'afficheront ici.</p>';
 }
 
 // ---------- Voix posée ----------
@@ -150,20 +151,23 @@ $("#rec").addEventListener("click", async () => {
   ouverture = true;
   try {
     rec = await CV.enregistrer({ maxS: 60, surNiveau: (m) => { $("#meter i").style.width = Math.min(100, m * 140) + "%"; } });
-  } catch (e) { dire("Micro refusé ou indisponible : autorise-le pour ce site et réessaie, ou importe un mémo vocal."); return; }
+  } catch (e) { dire("Je n'ai pas accès à ton micro. Autorise-le pour ce site, ou importe un mémo vocal."); return; }
   finally { ouverture = false; }
   $("#rec").classList.add("on"); $("#rec").setAttribute("aria-label", "Arrêter"); $("#meter").hidden = false;
-  dire("Enregistrement… parle, puis appuie pour arrêter.");
+  dire("Je t'écoute… Appuie quand tu as fini.");
   const blob = await rec.fini;
   rec = null;
   $("#rec").classList.remove("on"); $("#rec").setAttribute("aria-label", "Enregistrer"); $("#meter").hidden = true;
   traiter(blob, "Enregistrement");
 });
 
+// Quitter le studio pendant un enregistrement l'arrête : le micro ne reste jamais ouvert sur une autre page.
+document.addEventListener("cv:page", () => { if (rec) rec.arreter(); });
+
 // ---------- Copier ----------
 $("#copier").addEventListener("click", async () => {
   if (!etat.rapport) return;
-  try { await navigator.clipboard.writeText(etat.rapport); dire("Rapport copié. Colle-le dans ta conversation avec Claude."); }
+  try { await navigator.clipboard.writeText(etat.rapport); dire("Rapport copié. Tu peux le coller à Claude."); }
   catch (e) { const c = $("#copie"); c.value = etat.rapport; c.hidden = false; c.focus(); c.select(); dire("Copie automatique bloquée : le rapport est sélectionné, copie-le."); }
 });
 
@@ -259,5 +263,5 @@ window.addEventListener("storage", (e) => {
   if (e.key === CLES.analyses && !col) chargerHisto();
 });
 window.CoachVoix = { etat, analyser };
-if (!micOk) $("#dropHint").textContent = "Enregistre un mémo vocal (Dictaphone, Audacity…), puis importe-le ou glisse-le ici.";
+if (!micOk) $("#dropHint").textContent = "Enregistre un mémo vocal, puis glisse-le ici.";
 }

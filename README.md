@@ -27,7 +27,8 @@ js/theme.js           mode clair ou sombre (bouton de la barre)
 js/analyse.js         moteur d'analyse (YIN, fins de phrases, débit, tics, indice) ; sans DOM
 js/donnees.js         stockage local, file d'envoi, conversions vers les tables Supabase
 js/commun.js          enregistrement au micro, décodage, widget de prise
-js/intro.js           intro avec la mascotte, une fois par visite
+js/pages.js           pages Aujourd'hui, Studio, Progrès et Profil, et plein écran (routine, calibration)
+js/intro.js           transitions avec la mascotte : arrivée, routine, calibration, bilan
 js/graphique.js       graphique d'une prise (volume, hauteur, fins de phrases), pour le studio et la routine
 js/app.js             studio, historique, rapport ; intégration à Claude
 js/calibration.js     calibration guidée (calculs purs + interface)
@@ -43,7 +44,7 @@ supabase/comptes.sql  table du profil affiché (nom et photo)
 vendor/supabase.js    supabase-js 2.120.1, hébergé avec le site (licence MIT)
 data/phrases.json     banque de phrases
 data/scenarios.json   scénarios en quatre répliques
-fonts/                polices Inter et Space Grotesk (licence OFL), hébergées avec le site
+fonts/                police M PLUS Rounded 1c (licence OFL), hébergée avec le site
 tests/                tests Node et générateur de voix synthétiques
 ```
 

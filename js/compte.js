@@ -3,7 +3,7 @@
 (() => {
   const { $, esc } = CV;
   if (window.claude) return; // dans Claude, l'historique passe déjà par window.claude
-  const boite = $("#compte"), CACHE = "coach-voix-identite-v1"; // nom et photo, pour l'affichage immédiat
+  const INVITE = $("#ouvrirCompte").innerHTML, CACHE = "coach-voix-identite-v1"; // nom et photo, pour l'affichage immédiat
   let sb = null, utilisateur = null, identite = {};
   const direSync = (m) => { $("#compteEtat").textContent = m; };
   const dire = (m) => { $("#compteMsg").textContent = m; };
@@ -25,9 +25,8 @@
     const u = utilisateur, nom = identite.nom || (u ? u.email.split("@")[0] : "");
     const image = identite.photo ? `<img src="${esc(identite.photo)}" alt="">` : esc(nom.charAt(0).toUpperCase());
     const b = $("#ouvrirCompte");
-    b.innerHTML = u ? `<span class="nom">${esc(nom)}</span><span class="avatar">${image}</span>` : "Se connecter";
-    b.setAttribute("aria-label", u ? "Mon profil" : "Se connecter");
-    b.classList.toggle("connecte", !!u);
+    b.innerHTML = u ? `<span class="nom">${esc(nom)}</span><span class="avatar">${image}</span>` : INVITE;
+    $("#salutNom").textContent = identite.nom ? " " + identite.nom : "";
     $("#compteTitre").textContent = u ? "Mon profil" : "Se connecter";
     $("#compteForm").hidden = !!u;
     $("#compteConnecte").hidden = !u;
@@ -72,7 +71,7 @@
       const change = (utilisateur && utilisateur.id) !== avant;
       if (change) identite = {};
       afficher();
-      $("#ouvrirCompte").hidden = false;
+      $("#compte").hidden = false;
       // Hors du rappel : supabase-js bloque si on l'utilise ici directement.
       setTimeout(() => {
         if (!utilisateur) return Synchro.arreter();
@@ -81,9 +80,10 @@
       }, 0);
     });
     if (retour.get("error_code")) {
-      dire(expliquer({ code: retour.get("error_code"), message: retour.get("error_description") }));
-      boite.showModal();
+      $("#compte").hidden = false;
       history.replaceState(null, "", location.pathname);
+      Pages.aller("profil");
+      dire(expliquer({ code: retour.get("error_code"), message: retour.get("error_description") }));
     }
   }
 
@@ -94,8 +94,7 @@
     try { await f(); } catch (e) { dire(expliquer(e)); }
     bouton.disabled = false;
   }
-  $("#ouvrirCompte").addEventListener("click", () => { dire(""); boite.showModal(); });
-  $("#compteFermer").addEventListener("click", () => boite.close());
+  document.addEventListener("cv:page", () => dire(""));
 
   $("#compteForm").addEventListener("submit", (e) => {
     e.preventDefault();
@@ -103,7 +102,8 @@
       const { error } = await sb.auth.signInWithPassword({ email: $("#compteMail").value.trim(), password: $("#compteMdp").value });
       if (error) return dire(expliquer(error));
       $("#compteMdp").value = "";
-      boite.close();
+      dire("");
+      Pages.aller("accueil");
     });
   });
   $("#lienMagique").addEventListener("click", (e) => {

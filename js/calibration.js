@@ -221,7 +221,7 @@ const Calibration = typeof document === "undefined" ? null : (() => {
     { titre: "Le samedi", texte: "Le samedi matin, je prends mon temps. Je fais des œufs, je mets de la musique et je regarde dehors. Les voisins sortent leur chien, le facteur passe, la rue se réveille doucement. Après le déjeuner, je vais souvent marcher au parc. J'aime le bruit des feuilles et l'air frais. Quand je reviens, je lis sur le divan. C'est simple, et c'est mon moment préféré de la semaine." },
     { titre: "La soupe", texte: "Pour faire une bonne soupe aux légumes, on coupe d'abord un oignon, deux carottes et du céleri. On les fait revenir dans l'huile quelques minutes. Ensuite, on ajoute des pommes de terre, du bouillon et du thym. On laisse mijoter une vingtaine de minutes, à feu doux. À la fin, on goûte, on ajuste le sel, et on sert avec du bon pain. C'est facile, et ça réchauffe en hiver." },
   ];
-  const CONSIGNE = "Avant de commencer : assieds-toi, relâche les épaules, fais une grande expiration, puis un « mmm » détendu, bouche fermée. Parle à cette hauteur-là.";
+  const CONSIGNE = "Assieds-toi, relâche les épaules, souffle un grand coup. Fais un « mmm » bouche fermée, puis parle à cette hauteur-là.";
   const PRISES = [
     { type: "texte", titre: "Prise 1 sur 3 : lire un texte neutre", aide: "Lis le texte à voix haute, tranquillement, comme si tu le racontais à quelqu'un d'assis en face de toi. 20 à 30 secondes suffisent." },
     { type: "comptage", titre: "Prise 2 sur 3 : compter lentement", aide: "Compte lentement de 1 à 20, voix détendue, comme si tu t'ennuyais un peu. Une seconde par nombre environ." },
@@ -239,20 +239,19 @@ const Calibration = typeof document === "undefined" ? null : (() => {
   function ouvrir({ apres = null, raison = "" } = {}) {
     if (s.auto && s.auto.enCours) return;
     Object.assign(s, { mode: "intro", etape: 0, prises: {}, etendue: {}, apres, raison, auto: null });
-    sect().hidden = false;
-    rendre();
-    sect().scrollIntoView({ behavior: "smooth", block: "start" });
+    Pages.entrer("calib", "TA VOIX", () => { sect().hidden = false; rendre(); corps().querySelector("h2").focus({ preventScroll: true }); }, fermer);
   }
   function fermer() {
     if (s.auto) { s.auto.annule = true; s.auto.stop = true; }
     s.widgets.forEach((w) => w.arreter());
     sect().hidden = true;
     s.apres = null;
+    Pages.sortir();
   }
   const aller = (n) => { s.etape = n; rendre(); corps().querySelector("h2").focus({ preventScroll: false }); };
 
   function entete(progres = true) {
-    return `<div class="calib-tete"><h2 tabindex="-1">Calibrer ma voix posée</h2><button type="button" class="discret" data-act="fermer">Fermer</button></div>
+    return `<div class="calib-tete"><h2 tabindex="-1">Mesurer ma voix</h2><button type="button" class="discret" data-act="fermer">Fermer</button></div>
       ${progres && s.mode === "manuel" ? `<div class="progres" role="progressbar" aria-label="Progression de la calibration" aria-valuemin="1" aria-valuemax="${NB}" aria-valuenow="${s.etape + 1}"><i style="width:${100 * (s.etape + 1) / NB}%"></i></div>` : ""}
       ${s.raison ? `<p class="hint">${esc(s.raison)}</p>` : ""}`;
   }
@@ -400,46 +399,46 @@ const Calibration = typeof document === "undefined" ? null : (() => {
   const TESTS = [
     { cle: "silence", titre: "Silence de la pièce", duree: 3, prep: 2,
       consigne: "Ne dis rien pendant 3 secondes. Je mesure le bruit de fond de la pièce.",
-      pourquoi: "Sert à calculer le rapport signal/bruit : plus il est élevé, plus la mesure est fiable." },
+      pourquoi: "Pour savoir si ta pièce est assez calme." },
     { cle: "mmhmm", titre: "« Mm-hmm »", duree: 6, prep: 3,
       consigne: "Bouche fermée, dis « mm-hmm » trois fois, comme pour approuver quelqu'un qui te parle. Détendu, sans forcer.",
-      pourquoi: "Ce petit son spontané donne une estimation de ta hauteur naturelle (méthode de Cooper)." },
+      pourquoi: "Ce petit son sort tout seul, à ta hauteur naturelle." },
     { cle: "texte", titre: "Lecture : « La bise et le soleil »", maxS: 50, minVoix: 14, silenceFin: 2.2, prep: 5, parole: true,
       consigne: "Lis le texte à voix haute, tranquillement, comme à quelqu'un assis en face de toi. L'enregistrement s'arrête tout seul quand tu as fini.",
-      pourquoi: "Texte de référence utilisé en phonétique pour comparer les voix ; la lecture donne une parole régulière." },
+      pourquoi: "Le texte que les phonéticiens font lire à tout le monde." },
     { cle: "comptage", titre: "Comptage de 1 à 20", maxS: 40, minVoix: 8, silenceFin: 2.5, prep: 3, parole: true,
       consigne: "Compte lentement de 1 à 20, voix détendue, comme si tu t'ennuyais un peu. Ça s'arrête tout seul à la fin.",
-      pourquoi: "La parole automatique (compter) mesure ta hauteur habituelle sans effort de lecture." },
+      pourquoi: "Compter ne demande aucun effort, alors ta voix se relâche." },
     { cle: "spontane", titre: "Parole spontanée", duree: 25, prep: 4, parole: true,
       consigne: "Raconte ta journée d'hier, comme à un ami, sans t'arrêter. 25 secondes.",
-      pourquoi: "C'est la prise la plus proche d'une vraie conversation." },
+      pourquoi: "C'est là que je t'entends comme dans la vraie vie." },
     { cle: "voyelle", titre: "Voyelle « a » tenue", duree: 5, prep: 3,
       consigne: "Prends une inspiration et tiens un « aaa » à une hauteur et un volume confortables, pendant 5 secondes.",
-      pourquoi: "La voyelle tenue fait partie des protocoles cliniques d'évaluation de la voix (CAPE-V)." },
+      pourquoi: "Pour voir si ta voix reste stable." },
     { cle: "sirene", titre: "La sirène", duree: 12, prep: 3, sante: true,
       consigne: "Sur un « ouuu » doux, glisse lentement de ta note la plus grave confortable à ta plus aiguë, puis redescends. Deux allers-retours. Le falsetto est permis en haut.",
-      pourquoi: "Le glissando situe toute l'étendue de ta voix (profil de l'étendue vocale)." },
+      pourquoi: "Pour voir jusqu'où va ta voix, du plus grave au plus aigu." },
     { cle: "grave", titre: "Note la plus grave confortable", duree: 5, prep: 3, sante: true,
       consigne: "Tiens ta note la plus grave confortable, 3 à 4 secondes, sans grésiller ni forcer.",
-      pourquoi: "Borne basse de ton étendue." },
+      pourquoi: "Pour trouver ton plancher." },
     { cle: "aigu", titre: "Note la plus aiguë confortable", duree: 5, prep: 3, sante: true,
       consigne: "Tiens ta note la plus aiguë confortable, 3 à 4 secondes, sans forcer. Le falsetto est permis.",
-      pourquoi: "Borne haute de ton étendue." },
+      pourquoi: "Pour trouver ton plafond." },
   ];
   const NOMS = { silence: "Silence", mmhmm: "Mm-hmm", texte: "Lecture", comptage: "Comptage", spontane: "Parole spontanée", voyelle: "Voyelle tenue", sirene: "Sirène", grave: "Note grave", aigu: "Note aiguë" };
   const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 
   function rendreIntro(el) {
     el.innerHTML = `${entete(false)}
-      <p>Neuf petits tests au micro, environ <strong>4 minutes</strong>. Tout s'enchaîne tout seul : chaque test démarre après un compte à rebours, s'arrête quand tu as fini, puis il est vérifié. Si un test est raté (trop court, trop de bruit, voix qui sature), il recommence automatiquement.</p>
+      <p>Neuf petits tests, <strong>4 minutes</strong> en tout. Tu suis les consignes, je m'occupe du reste. Si une prise est ratée, on la refait tout de suite.</p>
       <ol class="liste-tests">${TESTS.map((t) => `<li><strong>${esc(t.titre)}</strong> <span class="muted">· ${esc(t.pourquoi)}</span></li>`).join("")}</ol>
-      <p class="consigne">Avant de commencer : assieds-toi dans une pièce calme, téléphone ou ordinateur à 20 à 30 cm de ta bouche. Relâche les épaules et fais une grande expiration.</p>
+      <p class="consigne">Mets-toi dans une pièce calme, le micro à une main de ta bouche. Relâche les épaules et souffle un grand coup.</p>
       <p class="sante" role="note">${ICONES.moyen}<strong>Ne force jamais. Si ça gratte, fait mal ou casse, arrête-toi.</strong></p>
       <div class="row nav" style="justify-content:flex-start">
-        <button type="button" class="main grand" data-act="auto"${CV.micOk ? "" : " disabled"}>Lancer la calibration automatique</button>
-        <button type="button" class="discret" data-act="manuel">Mode manuel (importer des fichiers)</button>
+        <button type="button" class="main grand" data-act="auto"${CV.micOk ? "" : " disabled"}>C'est parti</button>
+        <button type="button" class="discret" data-act="manuel">Importer des fichiers à la place</button>
       </div>
-      ${CV.micOk ? "" : '<p class="hint">Le micro n\'est pas disponible ici : utilise le mode manuel pour importer des enregistrements.</p>'}
+      ${CV.micOk ? "" : '<p class="hint">Pas de micro ici. Tu peux importer des enregistrements à la place.</p>'}
       <details class="science"><summary>Sur quoi reposent ces tests</summary>
         <ul>
           <li>Ta voix posée est la <strong>médiane de ta fréquence fondamentale</strong> en lecture, en comptage et en parole spontanée, exprimée en demi-tons. La médiane résiste mieux aux erreurs ponctuelles que la moyenne (Baken et Orlikoff, <em>Clinical Measurement of Speech and Voice</em>, 2000). Les 3 premières secondes de chaque prise sont écartées, parce que le début est souvent tendu.</li>
@@ -701,27 +700,27 @@ const Calibration = typeof document === "undefined" ? null : (() => {
     const b = $("#recal");
     let masque = false;
     try { masque = sessionStorage.getItem("coach-voix-recal-masque") === "1"; } catch (e) {}
-    const raisons = masque ? [] : C.raisonsRecalibrer(Profil.lire(), analysesRecentes());
+    const p = Profil.lire();
+    $("#recalOui").textContent = p ? "Refaire la mesure" : "Mesurer ma voix";
+    if (!p) { // premier lancement
+      b.hidden = masque;
+      b.querySelector(".raisons").textContent = "On ne se connaît pas encore. Donne-moi 4 minutes pour mesurer ta voix, et je saurai quand tu parles trop haut. Déjà un compte ? Connecte-toi dans ton profil.";
+      return;
+    }
+    const raisons = masque ? [] : C.raisonsRecalibrer(p, analysesRecentes());
     b.hidden = !raisons.length;
     if (!raisons.length) return;
-    b.querySelector(".raisons").textContent = raisons.map((x) => x.texte).join(" ") + " Une nouvelle calibration rendra tes comparaisons plus justes.";
+    b.querySelector(".raisons").textContent = raisons.map((x) => x.texte).join(" ") + " Refais la mesure pour que je reste juste.";
   }
 
   function init() {
     $("#ouvrirCalib").addEventListener("click", () => ouvrir());
-    $("#microChange").addEventListener("click", () => ouvrir({ raison: "Nouveau micro : la hauteur mesurée peut changer un peu. Refais les trois prises dans ton endroit habituel." }));
-    $("#recalOui").addEventListener("click", () => { $("#recal").hidden = true; ouvrir({ raison: $("#recal .raisons").textContent }); });
+    $("#microChange").addEventListener("click", () => ouvrir({ raison: "Nouveau micro, nouvelle mesure. Mets-toi là où tu t'enregistres d'habitude." }));
+    $("#recalOui").addEventListener("click", () => { $("#recal").hidden = true; ouvrir({ raison: Profil.lire() ? $("#recal .raisons").textContent : "" }); });
     $("#recalNon").addEventListener("click", () => { $("#recal").hidden = true; try { sessionStorage.setItem("coach-voix-recal-masque", "1"); } catch (e) {} });
     document.addEventListener("cv:profil", verifierRecalibrage);
     document.addEventListener("cv:analyse", verifierRecalibrage);
     verifierRecalibrage();
-    // Premier lancement : aucun profil, on propose la calibration.
-    if (!Profil.lire()) {
-      // À la connexion, la voix posée arrive d'un autre appareil : l'invitation n'a plus lieu d'être.
-      const refermer = (e) => { if (e.detail) { document.removeEventListener("cv:profil", refermer); if (s.mode === "intro" && !s.apres) fermer(); } };
-      document.addEventListener("cv:profil", refermer);
-      ouvrir({ raison: "Première visite : commence par mesurer ta voix posée. Toutes les comparaisons de hauteur partiront de là. Compte environ 4 minutes." });
-    }
   }
 
   return { ouvrir, fermer, init, estCalibre: () => !!Profil.lire() };

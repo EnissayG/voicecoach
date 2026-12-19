@@ -279,13 +279,13 @@ const Routine = typeof document === "undefined" ? null : (() => {
 
   async function demarrer(calibree) {
     if (!Calibration.estCalibre()) {
-      Calibration.ouvrir({ apres: () => demarrer(true), raison: "Avant ta première routine, mesurons ta voix posée : la routine s'en sert pour noter ta hauteur. Compte environ 4 minutes." });
+      Calibration.ouvrir({ apres: () => demarrer(true), raison: "Avant ta première routine, j'ai besoin de connaître ta voix. 4 minutes, une seule fois." });
       return;
     }
     const b = $("#lancerRoutine");
     b.disabled = true;
     try { await chargerDonnees(); }
-    catch (e) { b.disabled = false; $("#lancerEtat").textContent = "Impossible de charger les phrases. Ouvre la page depuis un serveur web (pas en double-cliquant le fichier)."; return; }
+    catch (e) { b.disabled = false; $("#lancerEtat").textContent = "Je n'arrive pas à charger les phrases. Vérifie ta connexion et réessaie."; return; }
     b.disabled = false;
     s.cle = R.jourCle();
     const sessions = lireSessions();
@@ -298,9 +298,7 @@ const Routine = typeof document === "undefined" ? null : (() => {
     s.profil = Profil.lire();
     if (calibree === true) noterCalibration(s.profil, null);
     s.echelle = {}; s.sons = {}; s.enAttente = null;
-    $("#routine").hidden = false;
-    rendre();
-    $("#routine").scrollIntoView({ behavior: "smooth", block: "start" });
+    Pages.entrer("routine", "ROUTINE", () => { $("#routine").hidden = false; rendre(); viser(); }, fermer);
   }
   function fermer() {
     finirAttente();
@@ -308,8 +306,16 @@ const Routine = typeof document === "undefined" ? null : (() => {
     s.widgets.forEach((w) => w.arreter());
     $("#routine").hidden = true;
     majLanceur();
+    Pages.sortir();
   }
-  const aller = (i) => { s.i = Math.max(0, Math.min(s.etapes.length - 1, i)); rendre(); const h = $("#routineCorps h2"); h && h.focus({ preventScroll: true }); $("#routine").scrollIntoView({ block: "start" }); };
+  const viser = () => { const h = $("#routineCorps h2"); h && h.focus({ preventScroll: true }); scrollTo(0, 0); };
+  function aller(i) {
+    const suite = () => { s.i = Math.max(0, Math.min(s.etapes.length - 1, i)); rendre(); viser(); };
+    finirAttente();
+    // Fin de la routine : l'indice de la séance apparaît en grand dans la transition.
+    const indice = i === s.etapes.length - 1 && !s.session.termine && s.session.etapes.length ? R.bilan(s.session, null).indiceMoyen : null;
+    if (indice === null) suite(); else Rideau.jouer("BILAN", suite, indice);
+  }
 
   // ---------- Affichage ----------
   // Texte tapé juste avant de changer d'étape : on l'analyse avant de quitter l'étape.
@@ -358,7 +364,7 @@ const Routine = typeof document === "undefined" ? null : (() => {
         <audio controls preload="none" src="${url}"></audio></div>
       </div>
       ${criteresHtml(crit)}
-      <p class="verdict-etape">${ok ? ICONES.ok + "<span><strong>Étape réussie.</strong> Refais-la pour confirmer, ou passe à la suite.</span>" : ICONES.moyen + "<span>Pas encore : refais la prise en visant le critère manquant, ou passe à la suite.</span>"}</p>`;
+      <p class="verdict-etape">${ok ? ICONES.ok + "<span><strong>Réussi !</strong> Refais-la ou passe à la suite.</span>" : ICONES.moyen + "<span>Presque. Vise le point orange et refais-la, ou passe à la suite.</span>"}</p>`;
   }
   // Même graphique que dans le studio, sous l'analyse condensée. Plié ou déplié : le choix vaut pour les prises suivantes.
   function ajouterGraphe(zone, res) {
@@ -413,7 +419,7 @@ const Routine = typeof document === "undefined" ? null : (() => {
 
   function rendreEchauffement(zone, et) {
     zone.innerHTML = `<h3>Échauffement</h3>
-      <p class="consigne">Grande expiration. Relâche les épaules. Fais un « mmm » détendu, bouche fermée, pendant 3 secondes. Garde cette hauteur-là pour parler.</p>
+      <p class="consigne">Souffle un grand coup, relâche les épaules. Fais un « mmm » bouche fermée pendant 3 secondes, puis parle à cette hauteur-là.</p>
       ${blocPhrase(et.phrase)}
       <div class="hote-prise"></div><div class="res-prise"></div>`;
     brancherFaible(zone);
@@ -422,9 +428,9 @@ const Routine = typeof document === "undefined" ? null : (() => {
   }
 
   function rendreEchelle(zone, et) {
-    const V = [["question", "1. Comme une question", "Fais monter la fin, comme si tu demandais la permission."], ["plate", "2. Plate", "Sans relief, la fin reste au même niveau."], ["affirmee", "3. Affirmée", "Pose la fin, comme un objet sur une table : elle descend."]];
+    const V = [["question", "1. Comme une question", "La fin monte, comme si tu demandais la permission."], ["plate", "2. Plate", "Voix de robot : la fin ne bouge pas."], ["affirmee", "3. Affirmée", "La fin descend, comme quand tu poses un verre sur la table."]];
     zone.innerHTML = `<h3>Échelle</h3>
-      <p>Dis la même phrase trois fois. Le but : que la prise affirmée soit celle qui descend le plus.</p>
+      <p>La même phrase, trois fois. C'est l'affirmée qui doit descendre le plus.</p>
       <p class="modele">${esc(et.phrase.phrase)}</p>
       ${V.map(([k, t, a]) => `<div class="sous-prise" data-v="${k}"><h3>${t}</h3><p class="hint">${a}</p><div class="hote-prise"></div></div>`).join("")}
       <div class="echelle-res" aria-live="polite"></div>
@@ -440,7 +446,7 @@ const Routine = typeof document === "undefined" ? null : (() => {
         const a = res3.affirmee, crit = Object.assign({}, a.criteres, { echelle: ev.ok });
         const ok = ev.ok && Object.values(a.criteres).every((v) => v !== false);
         zone.querySelector(".res-prise").innerHTML = criteresHtml([{ ok: ev.ok, texte: ev.texte }]) +
-          `<p class="verdict-etape">${ok ? ICONES.ok + "<span><strong>Étape réussie.</strong></span>" : ICONES.moyen + "<span>Pas encore : vérifie les critères de la prise affirmée, puis refais-la.</span>"}</p>`;
+          `<p class="verdict-etape">${ok ? ICONES.ok + "<span><strong>Réussi !</strong></span>" : ICONES.moyen + "<span>Presque. Refais la version affirmée.</span>"}</p>`;
         noterEtape(et.cle, Object.assign({}, a, { type: "echelle", criteres: crit, reussie: ok, prises: { question: res3.question, plate: res3.plate, affirmee: res3.affirmee }, categorie: et.phrase.categorie, niveau: et.phrase.niveau, phraseId: et.phrase.id }));
         marquerFait();
       }
@@ -485,7 +491,7 @@ const Routine = typeof document === "undefined" ? null : (() => {
       <p class="hint"><strong>Objectif vocal :</strong> ${esc(r.objectif)}</p>
       <p class="hint"><strong>Piège à éviter :</strong> ${esc(r.piege)}</p>
       <div class="hote-prise"></div>
-      <label class="l" for="repTexte">Ce que j'ai dit <span class="muted" style="font-weight:400">(facultatif : sert à compter les tics)</span></label>
+      <label class="l" for="repTexte">Ce que j'ai dit <span class="muted" style="font-weight:400">(facultatif, pour repérer les tics)</span></label>
       <textarea id="repTexte" rows="2" maxlength="500" placeholder="Tes mots exacts, avant ou après la prise">${esc((note && note.texte) || "")}</textarea>
       <div class="row" style="margin-top:8px"><button type="button" id="repModele">J'ai dit la réponse modèle</button><button type="button" id="repDicte" hidden>Dicter</button></div>
       <p class="hint" id="repEtat" role="status"></p>
@@ -499,8 +505,8 @@ const Routine = typeof document === "undefined" ? null : (() => {
       clearTimeout(minuterie); s.enAttente = null;
       const son = s.sons[et.cle], p = priseGardee(et.cle);
       if (!p || (p.texte || "") === champ.value.trim()) return;
-      if (!son) { etat.textContent = "L'enregistrement n'est plus en mémoire : refais la prise pour analyser ce texte."; return; }
-      try { traiter(son, son.ts); etat.textContent = "Analyse refaite avec ton texte."; } catch (e) { etat.textContent = e.message; }
+      if (!son) { etat.textContent = "Je n'ai plus le son de cette prise. Refais-la pour que je compte les tics."; return; }
+      try { traiter(son, son.ts); etat.textContent = "C'est refait avec tes mots."; } catch (e) { etat.textContent = e.message; }
     };
     champ.addEventListener("input", () => { clearTimeout(minuterie); etat.textContent = ""; s.enAttente = reanalyser; minuterie = setTimeout(reanalyser, 900); });
     zone.querySelector("#repModele").addEventListener("click", () => { champ.value = r.reponse; reanalyser(); });
@@ -534,12 +540,12 @@ const Routine = typeof document === "undefined" ? null : (() => {
         <li>${ICONES[b.pauseMoyenne === null ? "info" : b.pauseMoyenne >= 0.7 ? "ok" : "moyen"]}<strong>Pause après la décision</strong><span>${b.pauseMoyenne === null ? "pas mesurée" : fr(b.pauseMoyenne) + " s en moyenne"}${pp ? comp(b.pauseMoyenne, pp.pauseMoyenne, " s") : ""}</span></li>
         <li>${ICONES.info}<strong>Étapes réussies</strong><span>${b.reussies} sur ${s.etapes.length - 1}</span></li>
       </ul>
-      ${pp ? "" : '<p class="hint">Première séance : la comparaison apparaîtra dès la prochaine.</p>'}
+      ${pp ? "" : '<p class="hint">C\'est ta première séance. La prochaine fois, je compare.</p>'}
       <h3 style="margin-top:16px">Priorité n° 1 pour demain</h3>
       <div class="prio-bilan"><h3>${esc(b.priorite.titre)}</h3><p>${esc(b.priorite.exercice)}</p></div>
       <div class="row copie-actions" style="margin-top:12px"><button type="button" id="copierBilan">Copier le bilan court</button><button type="button" class="main" id="copierDetail">Copier le bilan détaillé</button><button type="button" class="partager" hidden>Partager</button></div>
       ${PIED_COPIE}`
-      : '<p>Aucune prise enregistrée aujourd\'hui. Reviens aux étapes précédentes pour t\'enregistrer.</p>'}`;
+      : '<p>Je ne t\'ai pas encore entendu. Reviens en arrière et enregistre une phrase.</p>'}`;
     if (b.nbPrises) {
       brancherCopie(zone, zone.querySelector("#copierBilan"), () => txt);
       brancherCopie(zone, zone.querySelector("#copierDetail"), () => BilanDetail.texteDetaille(s.session, prec));
@@ -553,7 +559,7 @@ const Routine = typeof document === "undefined" ? null : (() => {
     bouton.addEventListener("click", async () => {
       const t = texte(), etat = zone.querySelector(".copie-etat"), c = zone.querySelector(".copie");
       etat.textContent = ""; c.hidden = true;
-      try { await navigator.clipboard.writeText(t); etat.textContent = "Copié ✓ Colle-le dans ta conversation avec Claude."; }
+      try { await navigator.clipboard.writeText(t); etat.textContent = "Copié ✓ Tu peux le coller à Claude."; }
       catch (e) { etat.textContent = "Copie le texte ci-dessous"; c.value = t; c.hidden = false; c.focus(); c.select(); }
     });
   }
@@ -569,16 +575,26 @@ const Routine = typeof document === "undefined" ? null : (() => {
   function majLanceur() {
     const auj = lireSessions().filter((x) => x.date === R.jourCle() && (x.etapes || []).length);
     const enCours = auj.some((x) => !x.termine);
-    $("#lancerRoutine").textContent = enCours ? "Reprendre la routine du jour" : auj.length ? "Refaire la routine du jour" : "Commencer la routine du jour";
-    $("#lancerEtat").textContent = auj.length && !enCours ? "Routine du jour terminée. Tu peux la refaire : ce sont les mêmes phrases toute la journée." : "";
+    $("#lancerRoutine").textContent = enCours ? "Reprendre la routine" : auj.length ? "Refaire la routine" : "Commencer la routine";
+    $("#lancerEtat").textContent = auj.length && !enCours ? "Tu peux la refaire, avec les mêmes phrases." : "";
   }
 
   // ---------- Progression ----------
   const dateCourte = (cle) => { const [a, m, j] = cle.split("-").map(Number); return new Date(a, m - 1, j).toLocaleDateString("fr-CA", { day: "numeric", month: "short" }); };
+  // Accueil : la série, les sept derniers jours et la priorité du dernier bilan.
+  function rendreAccueil() {
+    const ses = lireSessions().filter((x) => (x.etapes || []).length), faits = new Set(ses.map((x) => x.date)), auj = R.jourCle(), n = R.serie(ses, auj);
+    const jours = [6, 5, 4, 3, 2, 1, 0].map((k) => { const d = new Date(); d.setHours(12); d.setDate(d.getDate() - k); return { cle: R.jourCle(d), nom: "DLMMJVS"[d.getDay()] }; });
+    $("#serieAccueil").innerHTML = `${n ? `<p class="serie"><span class="num">${n}</span> jour${n > 1 ? "s" : ""} de suite</p>` : ""}
+      <p class="sub">${faits.has(auj) ? "C'est fait pour aujourd'hui. À demain !" : n ? "Une routine aujourd'hui et ta série continue." : "10 minutes : tu t'échauffes, tu dis cinq phrases, tu joues une scène, et tu vois ton score."}</p>
+      ${ses.length ? `<ol class="semaine" aria-label="${jours.filter((j) => faits.has(j.cle)).length} jours sur les 7 derniers">${jours.map((j) => `<li class="${faits.has(j.cle) ? "fait" : ""}${j.cle === auj ? " auj" : ""}" aria-hidden="true"><i>${faits.has(j.cle) ? "✓" : ""}</i>${j.nom}</li>`).join("")}</ol>` : ""}`;
+    const dernier = ses.filter(aIndice).pop(), pr = dernier && R.bilan(dernier, null).priorite;
+    $("#prioriteAccueil").innerHTML = pr ? `<div class="prio-bilan"><h3>${esc(pr.titre)}</h3><p>${esc(pr.exercice)}</p></div>` : '<p class="muted">Fais ta première routine, et je te dirai quoi travailler.</p>';
+  }
   function rendreProgression() {
     const el = $("#progression"), ses = lireSessions(), auj = R.jourCle();
     if (!ses.some((x) => (x.etapes || []).length)) {
-      el.innerHTML = '<p class="muted">Ta série, ton indice par séance et tes fins ↘ par catégorie apparaîtront ici après ta première routine.</p>';
+      el.innerHTML = '<p class="muted">Rien encore. Après ta première routine, tu verras ici ta série et tes scores.</p>';
       return;
     }
     const ouverte = !!el.querySelector(".seances[open]"); // la liste reste ouverte quand la progression se met à jour
@@ -588,7 +604,7 @@ const Routine = typeof document === "undefined" ? null : (() => {
     el.innerHTML = `<div class="grid">
       <div>
         <p class="serie"><span class="num">${n}</span> jour${n > 1 ? "s" : ""} de suite</p>
-        <p class="hint">${n ? (faiteAuj ? "Routine faite aujourd'hui. À demain !" : "Fais ta routine aujourd'hui pour garder ta série.") : "Une routine par jour lance ta série."}</p>
+        <p class="hint">${n ? (faiteAuj ? "C'est fait pour aujourd'hui. À demain !" : "Une routine aujourd'hui et ta série continue.") : "Une routine aujourd'hui et ta série démarre."}</p>
         <h3 style="margin-top:18px">Indice moyen par séance</h3>
         <p class="hint">Les ${barres.length} dernière${barres.length > 1 ? "s" : ""} séance${barres.length > 1 ? "s" : ""}, sur 100.</p>
         <ol class="barres" aria-label="Indice moyen par séance">
@@ -601,7 +617,7 @@ const Routine = typeof document === "undefined" ? null : (() => {
       </div>
       <div>
         <h3>Fins ↘ par catégorie</h3>
-        <p class="hint">Part des prises dont la fin descend, toutes séances confondues.</p>
+        <p class="hint">Combien de fois ta fin descend, par type de phrase.</p>
         ${cats.length ? cats.map((c) => `<div class="histo-row cat-row"><span>${esc(c.nom)}</span><span class="bar"><i style="width:${Math.max(2, Math.round(100 * c.taux))}%"></i></span><span class="n">${Math.round(100 * c.taux)} %</span><span class="muted cat-n">${c.descend} sur ${c.total}</span></div>`).join("") : '<p class="muted">Pas encore de données.</p>'}
       </div>
     </div>
@@ -625,7 +641,8 @@ const Routine = typeof document === "undefined" ? null : (() => {
     document.addEventListener("cv:profil", (e) => surProfil(e.detail));
     majLanceur();
     rendreProgression();
-    document.addEventListener("cv:routine", () => { rendreProgression(); majLanceur(); });
+    rendreAccueil();
+    document.addEventListener("cv:routine", () => { rendreProgression(); rendreAccueil(); majLanceur(); });
   }
   return { init, demarrer, lireSessions };
 })();

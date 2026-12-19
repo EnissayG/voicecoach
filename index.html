@@ -6,7 +6,8 @@
 <title>Coach voix</title>
 <meta name="claude:search" content="Outil d'entraînement à la prise de parole qui analyse un enregistrement de voix dans le navigateur : hauteur, fins de phrases qui montent ou descendent, débit, volume du dernier mot et tics de langage. On importe ou enregistre une phrase, puis on obtient un indice d'assurance sur 100, un graphique de la voix, des exercices et un historique de progression. Ressemble à un accordeur vocal ou à un coach d'élocution.">
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/mplus-rounded-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/mplus-rounded-800.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="img/icone.png" type="image/png">
 <link rel="apple-touch-icon" href="img/icone-180.png">
 <script src="js/theme.js"></script>
@@ -24,88 +25,47 @@
           <svg class="lune" viewBox="0 0 24 24" fill="currentColor"><path d="M20 14.6A8.4 8.4 0 0 1 9.4 4a8.4 8.4 0 1 0 10.6 10.6Z"/></svg>
         </span>
       </button>
-      <button id="ouvrirCompte" type="button" hidden>Se connecter</button>
+      <button id="ouvrirCompte" type="button" class="connecte" aria-label="Mon profil"><span class="nom">Profil</span><span class="avatar"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="8.5" r="4"/><path d="M4 21a8 8 0 0 1 16 0Z"/></svg></span></button>
     </div>
   </div>
 </header>
+<nav class="menu" aria-label="Pages">
+  <a href="#accueil" data-aller="accueil"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1Z"/></svg><span>Aujourd'hui</span></a>
+  <a href="#studio" data-aller="studio"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/></svg><span>Studio</span></a>
+  <a href="#progres" data-aller="progres"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v16h16M8 15l4-5 3 3 5-7"/></svg><span>Progrès</span></a>
+</nav>
 
-<dialog id="compte" aria-labelledby="compteTitre">
-  <div class="calib-tete"><h2 id="compteTitre">Se connecter</h2><button id="compteFermer" type="button" class="discret">Fermer</button></div>
-  <form id="compteForm">
-    <p class="hint">Retrouve ta voix posée, tes séances et ton historique sur tous tes appareils.</p>
-    <label class="l" for="compteMail">Adresse courriel</label>
-    <input id="compteMail" type="email" autocomplete="username" required>
-    <label class="l" for="compteMdp">Mot de passe</label>
-    <input id="compteMdp" type="password" autocomplete="current-password" required>
-    <button id="connecter" type="submit" class="main">Se connecter</button>
-    <button id="lienMagique" type="button" class="discret">Mot de passe oublié ? Recevoir un lien</button>
-  </form>
-  <div id="compteConnecte" hidden>
-    <div class="identite">
-      <span id="compteAvatar" class="avatar grand-avatar"></span>
-      <div>
-        <p id="compteMailAffiche"></p>
-        <div class="row"><button id="photoChanger" type="button">Changer la photo</button><button id="photoRetirer" type="button" class="discret" hidden>Retirer</button></div>
-        <input id="photoFichier" type="file" accept="image/*" hidden>
-      </div>
-    </div>
-    <form id="nomForm">
-      <label class="l" for="compteNom">Nom affiché</label>
-      <div class="champ"><input id="compteNom" maxlength="40" autocomplete="nickname"><button type="submit">Enregistrer</button></div>
-    </form>
-    <form id="mdpForm">
-      <label class="l" for="nouveauMdp">Nouveau mot de passe</label>
-      <div class="champ"><input id="nouveauMdp" type="password" minlength="8" autocomplete="new-password" required><button type="submit">Changer</button></div>
-    </form>
-    <button id="deconnecter" type="button">Se déconnecter</button>
-  </div>
-  <p id="compteMsg" role="status"></p>
-  <p id="compteEtat" class="hint" role="status"></p>
-</dialog>
 
-<section class="band top" aria-label="Ta voix posée">
-  <div class="wrap">
-    <div>
-      <p class="accroche">Dis une phrase, et vois tout de suite si elle sonne posée.</p>
-      <p class="sub">Fins de phrases, hauteur, débit, volume, tics. L'analyse se fait dans ton navigateur.</p>
-    </div>
-    <div class="refbox">
-      <label class="ref" for="refHz"><span id="refLabel">Voix posée</span> <input id="refHz" type="number" min="60" max="350" step="1" placeholder="—" inputmode="numeric"> Hz</label>
-      <div class="row refact">
-        <button id="ouvrirCalib" type="button">Calibrer ma voix posée</button>
-        <button id="microChange" type="button" class="discret">J'ai changé de micro</button>
-      </div>
-    </div>
-  </div>
-</section>
-
+<main>
+<div class="page" data-page="accueil">
 <div id="recal" class="band banniere" role="status" hidden>
   <div class="wrap row">
     <p class="raisons"></p>
     <div class="row"><button id="recalOui" type="button" class="main">Recalibrer</button><button id="recalNon" type="button">Plus tard</button></div>
   </div>
 </div>
-
-<section id="calib" class="band calib" aria-label="Calibration de la voix posée" hidden>
-  <div class="wrap card" id="calibCorps"></div>
-</section>
-
-<main>
-<section class="band lanceur" aria-labelledby="titreRoutine">
-  <div class="wrap row">
-    <div>
-      <h2 id="titreRoutine">Routine du jour</h2>
-      <p class="sub" style="margin-top:0">10 minutes guidées : échauffement, échelle, cinq phrases, un mini-scénario, puis ton bilan.</p>
+<section class="band lanceur" aria-labelledby="salut">
+  <div class="wrap">
+    <div class="heros">
+      <h2 id="salut" tabindex="-1">Salut<span id="salutNom"></span>&nbsp;!</h2>
+      <div id="serieAccueil"></div>
+      <button id="lancerRoutine" type="button" class="main grand">Commencer la routine</button>
+      <p class="hint" id="lancerEtat" role="status"></p>
     </div>
-    <button id="lancerRoutine" type="button" class="main grand">Commencer la routine du jour</button>
-    <p class="hint" id="lancerEtat" role="status"></p>
+    <img class="heros-image" src="img/mascotte.webp" alt="" width="760" height="709">
   </div>
 </section>
-
-<section id="routine" class="band calib" aria-label="Routine du jour" hidden>
-  <div class="wrap card" id="routineCorps"></div>
+<section class="band" aria-labelledby="titrePriorite">
+  <div class="wrap">
+    <h2 id="titrePriorite">À travailler en premier</h2>
+    <div id="prioriteAccueil"></div>
+    <p class="lien-studio">Une phrase en tête&nbsp;? <a href="#studio" data-aller="studio">Teste-la au studio</a></p>
+  </div>
 </section>
+</div>
 
+<div class="page" data-page="studio" hidden>
+<section class="band titre"><div class="wrap"><h2 tabindex="-1">Studio</h2><p class="sub">Dis une phrase. Je te montre comment elle sonne.</p></div></section>
 <section class="band studio">
   <div class="wrap grid">
     <div class="card">
@@ -120,23 +80,23 @@
         <option>J'ai besoin de ta partie jeudi midi.</option>
         <option value="calib">Texte de calibration (voix détendue)</option>
       </select>
-      <label class="l" for="texte" style="margin-top:14px">Ce que tu dis <span class="muted" style="font-weight:400">(optionnel : sert à compter les tics)</span></label>
+      <label class="l" for="texte" style="margin-top:14px">Ce que tu dis <span class="muted" style="font-weight:400">(facultatif, pour repérer les tics)</span></label>
       <textarea id="texte" placeholder="Ex. : Ouais, sûrement. On se voit samedi."></textarea>
       <div class="row" style="margin-top:10px">
         <button id="dicte" type="button" hidden>Dicter</button>
         <button id="reanalyse" type="button" hidden>Réanalyser avec ce texte</button>
       </div>
-      <p class="hint" style="margin-top:12px">Exercice d'échelle : dis la même phrase trois fois, comme une question, plate, puis affirmée. Compare les trois indices dans l'historique.</p>
+      <p class="hint" style="margin-top:12px">Petit défi&nbsp;: dis la même phrase en question, à plat, puis affirmée. Tu vas entendre la différence.</p>
     </div>
     <div class="drop" id="drop">
       <button id="rec" class="rec" type="button" aria-label="Enregistrer" hidden>
         <svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
       </button>
       <div class="meter" id="meter" hidden><i></i></div>
-      <p id="recHint" class="hint" hidden>Appuie pour enregistrer, appuie encore pour arrêter (60 s max).</p>
+      <p id="recHint" class="hint" hidden>Appuie, parle, appuie pour finir. 60 secondes max.</p>
       <label class="btn" for="fichier"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0-5 5m5-5 5 5M5 20h14" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Importer un mémo vocal</label>
       <input id="fichier" type="file" accept="audio/*,.m4a,.wav,.mp3,.ogg,.webm,.aac,.flac,.opus" hidden>
-      <p class="hint" id="dropHint">Ou glisse un fichier ici : m4a du Dictaphone, wav d'Audacity, mp3…</p>
+      <p class="hint" id="dropHint">Ou glisse ton fichier ici&nbsp;: m4a, wav, mp3…</p>
       <p class="status" id="status" role="status" aria-live="polite"></p>
     </div>
   </div>
@@ -187,16 +147,18 @@
         <button id="ecouter" type="button" hidden>Écouter</button>
         <button id="copier" type="button">Copier le rapport</button>
       </div>
-      <p class="hint" id="coachHint" style="margin-top:10px">Copie le rapport et colle-le dans ta conversation avec Claude pour un coaching avec tout ton contexte.</p>
+      <p class="hint" id="coachHint" style="margin-top:10px">Colle le rapport dans ta conversation avec Claude, il te dira quoi faire ensuite.</p>
       <div class="coach" id="coach" hidden></div>
       <textarea class="copie" id="copie" readonly hidden aria-label="Rapport à copier"></textarea>
     </div>
   </div>
 </section>
+</div>
 
+<div class="page" data-page="progres" hidden>
 <section class="band" aria-labelledby="titreProgression">
   <div class="wrap">
-    <h2 id="titreProgression">Progression</h2>
+    <h2 id="titreProgression" tabindex="-1">Progrès</h2>
     <div id="progression"></div>
   </div>
 </section>
@@ -206,11 +168,74 @@
     <h2>Historique</h2>
     <p class="hint" id="histoEtat"></p>
     <div id="histo"></div>
-    <p class="note" style="margin-top:20px">Repères indicatifs : compare-toi surtout à toi-même, avec le même micro et dans la même pièce. En français, une voix qui monte avant une virgule est normale ; c'est la fin de l'énoncé qui doit descendre. Le son ne quitte jamais ton appareil. Si tu te connectes, tes mesures, le texte de tes phrases, ton nom et ta photo sont enregistrés dans ton compte.</p>
+    <p class="note" style="margin-top:20px">Compare-toi à toi-même, avec le même micro et dans la même pièce. Monter avant une virgule, c'est normal&nbsp;: c'est la toute fin qui doit descendre.</p>
   </div>
+</section>
+</div>
+
+<div class="page" data-page="profil" hidden>
+<section class="band">
+  <div class="wrap grid profil">
+    <div id="compte" class="card" hidden>
+      <h2 id="compteTitre" tabindex="-1">Se connecter</h2>
+  <form id="compteForm">
+    <p class="hint">Connecte-toi et tes séances te suivent partout.</p>
+    <label class="l" for="compteMail">Adresse courriel</label>
+    <input id="compteMail" type="email" autocomplete="username" required>
+    <label class="l" for="compteMdp">Mot de passe</label>
+    <input id="compteMdp" type="password" autocomplete="current-password" required>
+    <button id="connecter" type="submit" class="main">Se connecter</button>
+    <button id="lienMagique" type="button" class="discret">Mot de passe oublié&nbsp;? Recevoir un lien</button>
+  </form>
+  <div id="compteConnecte" hidden>
+    <div class="identite">
+      <span id="compteAvatar" class="avatar grand-avatar"></span>
+      <div>
+        <p id="compteMailAffiche"></p>
+        <div class="row"><button id="photoChanger" type="button">Changer la photo</button><button id="photoRetirer" type="button" class="discret" hidden>Retirer</button></div>
+        <input id="photoFichier" type="file" accept="image/*" hidden>
+      </div>
+    </div>
+    <form id="nomForm">
+      <label class="l" for="compteNom">Nom affiché</label>
+      <div class="champ"><input id="compteNom" maxlength="40" autocomplete="nickname"><button type="submit">Enregistrer</button></div>
+    </form>
+    <form id="mdpForm">
+      <label class="l" for="nouveauMdp">Nouveau mot de passe</label>
+      <div class="champ"><input id="nouveauMdp" type="password" minlength="8" autocomplete="new-password" required><button type="submit">Changer</button></div>
+    </form>
+    <button id="deconnecter" type="button">Se déconnecter</button>
+  </div>
+  <p id="compteMsg" role="status"></p>
+  <p id="compteEtat" class="hint" role="status"></p>
+  <p class="hint" style="margin-top:12px">Ta voix reste sur ton appareil. Ton compte garde seulement tes mesures, tes phrases écrites, ton nom et ta photo.</p>
+    </div>
+    <div class="card">
+      <h2 tabindex="-1">Ma voix posée</h2>
+      <p class="sub">C'est ta hauteur quand tu parles relax. Je m'en sers pour juger toutes tes prises.</p>
+      <div class="refbox">
+      <label class="ref" for="refHz"><span id="refLabel">Voix posée</span> <input id="refHz" type="number" min="60" max="350" step="1" placeholder="—" inputmode="numeric"> Hz</label>
+      <div class="row refact">
+        <button id="ouvrirCalib" type="button">Mesurer ma voix</button>
+        <button id="microChange" type="button" class="discret">J'ai changé de micro</button>
+      </div>
+    </div>
+    </div>
+  </div>
+</section>
+</div>
+
+<!-- Plein écran, sans menu : calibration et routine -->
+<section id="calib" class="band calib" aria-label="Calibration de la voix posée" hidden>
+  <div class="wrap card" id="calibCorps"></div>
+</section>
+
+<section id="routine" class="band calib" aria-label="Routine du jour" hidden>
+  <div class="wrap card" id="routineCorps"></div>
 </section>
 </main>
 
+<script src="js/pages.js"></script>
 <script src="js/analyse.js"></script>
 <script src="js/donnees.js"></script>
 <script src="js/commun.js"></script>
