@@ -8,7 +8,8 @@
 --ok:#0aac23;--warn:#e9a20b;--bad:#dc3c3d;--dot:light-dark(#2f5fb3,#8fc4ff);--grid:light-dark(#d9eaf1,#164152);
 --verre:light-dark(rgb(255 255 255/.95),rgb(160 225 245/.28));--ombre:light-dark(rgb(10 105 115/.2),rgb(0 0 0/.45));
 --ciel1:light-dark(#9adfe2,#02141a);--ciel2:light-dark(#cfeaec,#053c46);--ciel3:light-dark(#f1f7f5,#0b6265)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{--paysage:url(../img/paysage.svg)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark;--paysage:url(../img/paysage-nuit.svg)}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
@@ -180,7 +181,7 @@ textarea#repTexte{min-height:64px}
 html{background:var(--bg);scroll-padding-top:76px}
 body{background:none;position:relative}
 body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
-background:url(../img/paysage.svg) bottom/max(100%,900px) 34vh no-repeat,radial-gradient(60vmax 40vmax at 82% -6%,light-dark(rgb(255 255 255/.9),rgb(60 200 190/.22)),transparent 70%),radial-gradient(45vmax 45vmax at 2% 58%,light-dark(rgb(145 240 205/.6),rgb(60 190 140/.14)),transparent 70%),radial-gradient(40vmax 40vmax at 100% 48%,light-dark(rgb(196 200 245/.5),rgb(90 100 190/.16)),transparent 70%),linear-gradient(var(--ciel1),var(--ciel2) 45%,var(--ciel3) 80%)}
+background:var(--paysage) bottom/max(100%,900px) 34vh no-repeat,radial-gradient(60vmax 40vmax at 82% -6%,light-dark(rgb(255 255 255/.9),rgb(60 200 190/.22)),transparent 70%),radial-gradient(45vmax 45vmax at 2% 58%,light-dark(rgb(145 240 205/.6),rgb(60 190 140/.14)),transparent 70%),radial-gradient(40vmax 40vmax at 100% 48%,light-dark(rgb(196 200 245/.5),rgb(90 100 190/.16)),transparent 70%),linear-gradient(var(--ciel1),var(--ciel2) 45%,var(--ciel3) 80%)}
 .band{position:relative;padding-block:24px;overflow-x:clip}
 .lanceur .hint:empty{display:none}
 main{padding-bottom:90px}
@@ -216,6 +217,22 @@ button:not([disabled]):active{translate:0 1px}
 .barre .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:64px}
 .barre h1{display:flex;align-items:center;gap:8px;font-size:22px;line-height:1.2}
 .barre button.connecte{border-color:transparent;background:none;box-shadow:none;padding:0 4px 0 12px}
+.outils{display:flex;align-items:center;gap:12px}
+/* Interrupteur clair / sombre : une bulle de verre qui glisse du soleil à la lune */
+#theme{position:relative;flex:none;width:68px;height:36px;min-height:0;padding:0;border:1px solid rgb(255 255 255/.8);background:linear-gradient(180deg,#58bfe4,#9fe6ea 60%,#c9f5dc);box-shadow:inset 0 2px 6px rgb(0 70 95/.35),0 0 0 1px light-dark(#8ccbd0,#2b6174);transition:filter .2s}
+#theme::before{content:"";position:absolute;inset:-5px 0}
+#theme::after{content:"";position:absolute;inset:2px 4px 50%;border-radius:999px;background:linear-gradient(rgb(255 255 255/.65),rgb(255 255 255/.08));pointer-events:none}
+:root[data-theme=dark] #theme{border-color:rgb(160 225 245/.4);background:radial-gradient(circle at 24% 34%,#fff 0 1px,transparent 1.8px),radial-gradient(circle at 40% 68%,#d9fff2 0 1px,transparent 1.8px),radial-gradient(circle at 14% 70%,#fff 0 .8px,transparent 1.5px),linear-gradient(180deg,#081d3c,#0b4a5c 65%,#128073)}
+:root[data-theme=dark] #theme::after{background:linear-gradient(rgb(255 255 255/.22),transparent)}
+.astre{position:absolute;z-index:1;left:3px;top:3px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:#7a4300;background:radial-gradient(ellipse 55% 32% at 50% 18%,rgb(255 255 255/.95),transparent),radial-gradient(circle at 50% 85%,#fff3a6,#ffc52e 70%);box-shadow:0 2px 6px rgb(0 50 70/.45),0 0 10px rgb(255 210 70/.7),inset 0 0 0 1px rgb(255 255 255/.6);transition:translate .42s cubic-bezier(.34,1.5,.5,1),background .3s,box-shadow .3s}
+.astre svg{grid-area:1/1;width:17px;height:17px;transition:opacity .25s,rotate .42s}
+:root[data-theme=dark] .astre{translate:32px;color:#12395a;background:radial-gradient(ellipse 55% 32% at 50% 18%,#fff,transparent),radial-gradient(circle at 50% 85%,#e6fbff,#9fc9ea 75%);box-shadow:0 2px 6px rgb(0 0 0/.5),0 0 12px rgb(150 225 255/.6),inset 0 0 0 1px rgb(255 255 255/.6)}
+:root:not([data-theme=dark]) .lune,:root[data-theme=dark] .soleil{opacity:0;rotate:-90deg}
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+@media(prefers-reduced-motion:reduce){.astre,.astre svg{transition:none}}
+.barre h1,#ouvrirCompte{white-space:nowrap}
+@media(max-width:430px){.outils{gap:8px}#theme{width:62px}:root[data-theme=dark] .astre{translate:26px}.barre h1{font-size:18px;gap:6px}.barre h1 img{width:28px;height:28px}#ouvrirCompte:not(.connecte){padding:0 12px;font-size:15px}}
+@media(max-width:350px){.barre h1 img{display:none}}
 .barre .nom{max-width:11em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .avatar{flex:none;width:42px;height:42px;border-radius:50%;overflow:hidden;display:grid;place-items:center;color:#fff;font:600 18px "Space Grotesk",sans-serif;background:radial-gradient(circle at 50% 0,rgb(255 255 255/.45),transparent 45%),linear-gradient(#1b7fb3,#0b5f8e);border:2px solid #fff;box-shadow:0 1px 5px var(--ombre)}
 .avatar img{width:100%;height:100%;object-fit:cover}

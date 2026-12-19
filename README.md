@@ -23,6 +23,7 @@ Les phrases du jour restent les mêmes toute la journée : elles sont tirées au
 ```
 index.html            structure de la page
 css/style.css         style (clair et sombre)
+js/theme.js           mode clair ou sombre (bouton de la barre)
 js/analyse.js         moteur d'analyse (YIN, fins de phrases, débit, tics, indice) ; sans DOM
 js/donnees.js         stockage local, file d'envoi, conversions vers les tables Supabase
 js/commun.js          enregistrement au micro, décodage, widget de prise
@@ -53,6 +54,7 @@ Données gardées dans le `localStorage` du navigateur :
 | `coach-voix-v1` | historique des analyses du studio |
 | `coach-voix-envoi-v1` | changements qui attendent d'être envoyés à Supabase |
 | `coach-voix-sync-v1` | compte lié à cet appareil et date de la dernière réception |
+| `coach-voix-theme-v1` | mode choisi avec le bouton : `light` ou `dark` |
 
 ## Compte et synchronisation
 
