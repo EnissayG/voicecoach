@@ -472,9 +472,10 @@ const Routine = typeof document === "undefined" ? null : (() => {
   }
 
   function majLanceur() {
-    const auj = lireSessions().find((x) => x.date === R.jourCle());
-    $("#lancerRoutine").textContent = !auj ? "Commencer la routine du jour" : auj.termine ? "Refaire la routine du jour" : "Reprendre la routine du jour";
-    $("#lancerEtat").textContent = auj && auj.termine ? "Routine du jour terminée. Tu peux la refaire : ce sont les mêmes phrases toute la journée." : "";
+    const auj = lireSessions().filter((x) => x.date === R.jourCle() && (x.etapes || []).length);
+    const enCours = auj.some((x) => !x.termine);
+    $("#lancerRoutine").textContent = enCours ? "Reprendre la routine du jour" : auj.length ? "Refaire la routine du jour" : "Commencer la routine du jour";
+    $("#lancerEtat").textContent = auj.length && !enCours ? "Routine du jour terminée. Tu peux la refaire : ce sont les mêmes phrases toute la journée." : "";
   }
 
   // ---------- Progression ----------
