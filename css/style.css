@@ -2,12 +2,12 @@
 @font-face{font-family:Inter;font-style:normal;font-weight:400 600;font-display:swap;src:url(../fonts/inter-latin.woff2) format("woff2")}
 @font-face{font-family:"Space Grotesk";font-style:normal;font-weight:500 600;font-display:swap;src:url(../fonts/space-grotesk-latin.woff2) format("woff2")}
 :root{color-scheme:light dark;
---bg:light-dark(#d3f7f1,#04242a);--ink:light-dark(#0a2430,#e6f5f9);--mute:light-dark(#3b5866,#a3c2cc);
+--bg:light-dark(#d6f5fa,#04242a);--ink:light-dark(#0a2430,#e6f5f9);--mute:light-dark(#3b5866,#a3c2cc);
 --line:light-dark(#b5ded9,#1d4f55);--mist:light-dark(#d9f6ea,#0c3f3a);--green:light-dark(#0a7d66,#4fdcb8);
 --green-ink:light-dark(#ffffff,#03170c);--card:light-dark(rgb(250 255 254/.94),rgb(5 42 50/.94));--band:light-dark(#e6f8f5,#0a353e);--champ:light-dark(#ffffff,#072a38);
 --ok:#0aac23;--warn:#e9a20b;--bad:#dc3c3d;--dot:light-dark(#2f5fb3,#8fc4ff);--grid:light-dark(#d9eaf1,#164152);
 --verre:light-dark(rgb(255 255 255/.95),rgb(160 225 245/.28));--ombre:light-dark(rgb(0 95 105/.2),rgb(0 0 0/.45));
---ciel1:light-dark(#79d9e6,#02141a);--ciel2:light-dark(#b4f0ea,#053c46);--ciel3:light-dark(#eafff6,#0b6265)}
+--ciel1:light-dark(#8fe0ee,#02141a);--ciel2:light-dark(#c3f1f8,#053c46);--ciel3:light-dark(#edfcff,#0b6265)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
