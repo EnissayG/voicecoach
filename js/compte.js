@@ -32,7 +32,14 @@
     // Flux « implicit » : le lien marche aussi dans un autre navigateur que celui qui l'a demandé.
     sb = supabase.createClient(CONFIG.supabaseUrl, CONFIG.supabaseCle, { auth: { flowType: "implicit" } });
     $("#compte").hidden = false;
-    sb.auth.onAuthStateChange((evenement, session) => afficher(session));
+    sb.auth.onAuthStateChange((evenement, session) => {
+      afficher(session);
+      // Hors du rappel : supabase-js bloque si on l'utilise ici directement.
+      setTimeout(() => {
+        if (!session) return Synchro.arreter();
+        try { Synchro.demarrer(sb, session.user.id, dire); } catch (e) { dire(e.message); }
+      }, 0);
+    });
     if (retour.get("error_code")) {
       dire(expliquer({ code: retour.get("error_code"), message: retour.get("error_description") }));
       $("#compte").open = true;

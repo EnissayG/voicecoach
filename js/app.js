@@ -129,7 +129,7 @@ function resumeHisto(res, d) {
   const fins = res.phrases.filter((p) => p.finEnonce && p.finVoix);
   return {
     kind: "analyse", ts: d.getTime(),
-    date: d.toLocaleString("fr-CA", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }),
+    date: Donnees.dateAnalyse(d),
     nom: etat.nom.slice(0, 80), phrase: ($("#texte").value || "").trim().slice(0, 160),
     indice: res.score.indice, fins: fins.filter((p) => p.finVoix.direction === "descend").length + "/" + fins.length,
     hz: Math.round(res.hauteur.medianeHz), ecartSt: res.hauteur.ecartSt === undefined ? null : Math.round(res.hauteur.ecartSt * 10) / 10,
@@ -177,6 +177,8 @@ $("#refHz").addEventListener("input", () => {
   clearTimeout(attente);
   attente = setTimeout(() => Profil.corriger({ refHz: Math.round(v) }), 700);
 });
+// Pendant la saisie, le champ n'est pas touché : on le remet à jour après, si la voix posée a changé ailleurs.
+$("#refHz").addEventListener("blur", () => setTimeout(afficherRef, 800));
 // Valeur hors limites : le navigateur l'indique à côté du champ. Champ vidé : on remet la valeur en cours.
 $("#refHz").addEventListener("change", (e) => {
   if (e.target.value === "" && !e.target.validity.badInput) e.target.value = etat.refHz || "";
@@ -305,6 +307,7 @@ S'il progresse par rapport aux prises précédentes, dis-le. Si une mesure sembl
 // ---------- Démarrage ----------
 appliquerProfil();
 chargerHisto();
+document.addEventListener("cv:histo", () => { if (!col) chargerHisto(); });
 // Un autre onglet a changé l'historique ou la voix posée.
 window.addEventListener("storage", (e) => {
   if (e.key === CLES.profil) appliquerProfil();

@@ -348,7 +348,9 @@ const Routine = typeof document === "undefined" ? null : (() => {
         const texte = texteFn();
         const res = analyser(canaux, sr, texte);
         out.innerHTML = condense(res, blob);
-        noterEtape(et.cle, R.resumePrise(res, Object.assign({ type: et.type, texte: texte.slice(0, 200) }, extra)));
+        const r = R.resumePrise(res, Object.assign({ type: et.type, texte: texte.slice(0, 200) }, extra));
+        noterEtape(et.cle, r);
+        Seances.noterPrise(s.session, et.cle, r, texte);
         marquerFait();
       },
     }));
@@ -395,6 +397,7 @@ const Routine = typeof document === "undefined" ? null : (() => {
         surAudio: ({ canaux, sr, blob }) => {
           const res = analyser(canaux, sr, et.phrase.phrase);
           res3[k] = R.resumePrise(res, { variante: k });
+          Seances.noterPrise(s.session, `${et.cle}-${k}`, res3[k], et.phrase.phrase);
           sortie.innerHTML = k === "affirmee" ? condense(res, blob).replace(/<p class="verdict-etape">[\s\S]*<\/p>/, "") : "";
           majTableau();
         },
@@ -507,7 +510,7 @@ const Routine = typeof document === "undefined" ? null : (() => {
     $("#lancerRoutine").addEventListener("click", demarrer);
     majLanceur();
     rendreProgression();
-    document.addEventListener("cv:routine", rendreProgression);
+    document.addEventListener("cv:routine", () => { rendreProgression(); majLanceur(); });
   }
   return { init, demarrer, lireSessions };
 })();

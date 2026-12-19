@@ -716,7 +716,12 @@ const Calibration = typeof document === "undefined" ? null : (() => {
     document.addEventListener("cv:analyse", verifierRecalibrage);
     verifierRecalibrage();
     // Premier lancement : aucun profil, on propose la calibration.
-    if (!Profil.lire()) ouvrir({ raison: "Première visite : commence par mesurer ta voix posée. Toutes les comparaisons de hauteur partiront de là. Compte environ 4 minutes." });
+    if (!Profil.lire()) {
+      // À la connexion, la voix posée arrive d'un autre appareil : l'invitation n'a plus lieu d'être.
+      const refermer = (e) => { if (e.detail) { document.removeEventListener("cv:profil", refermer); if (s.mode === "intro" && !s.apres) fermer(); } };
+      document.addEventListener("cv:profil", refermer);
+      ouvrir({ raison: "Première visite : commence par mesurer ta voix posée. Toutes les comparaisons de hauteur partiront de là. Compte environ 4 minutes." });
+    }
   }
 
   return { ouvrir, fermer, init, estCalibre: () => !!Profil.lire() };
