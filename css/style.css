@@ -173,3 +173,9 @@ textarea#repTexte{min-height:64px}
 .science summary{min-height:44px}
 .science ul{margin:0;padding-left:1.2em;display:grid;gap:6px;font-size:15px}
 .criteres small{font-size:13px}
+
+/* ---------- Compte ---------- */
+.compte{max-width:360px}
+.compte form{margin-bottom:8px}
+.compte input{flex:1 1 180px;font:inherit;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink)}
+#compteNom{overflow-wrap:anywhere}

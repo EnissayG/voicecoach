@@ -23,6 +23,16 @@
         <button id="ouvrirCalib" type="button">Calibrer ma voix posée</button>
         <button id="microChange" type="button" class="discret">J'ai changé de micro</button>
       </div>
+      <details id="compte" class="compte" hidden>
+        <summary id="compteTitre">Se connecter</summary>
+        <form id="compteForm" class="row">
+          <label for="compteMail" class="hint">Reçois un lien par courriel pour retrouver tes données sur tous tes appareils.</label>
+          <input id="compteMail" type="email" autocomplete="email" placeholder="ton adresse courriel" required>
+          <button type="submit">Recevoir le lien</button>
+        </form>
+        <div id="compteConnecte" class="row" hidden><span id="compteNom"></span><button id="deconnecter" type="button">Se déconnecter</button></div>
+        <p id="compteEtat" class="hint" role="status"></p>
+      </details>
     </div>
   </div>
 </header>
@@ -166,5 +176,7 @@
 <script src="js/app.js"></script>
 <script src="js/calibration.js"></script>
 <script src="js/routine.js"></script>
+<script src="js/config.js"></script>
+<script src="js/compte.js"></script>
 </body>
 </html>
