@@ -291,3 +291,29 @@ linear-gradient(90deg,transparent,#fff) 12vw 63%/58vw 3px repeat-x,linear-gradie
 @keyframes i-vitesse{0%{opacity:.9;background-position:0 22%,30vw 36%,12vw 63%,44vw 79%;animation-timing-function:cubic-bezier(.1,.75,.25,1)}24%{opacity:.25}70%{opacity:.25;background-position:138vw 22%,170vw 36%,186vw 63%,208vw 79%;animation-timing-function:cubic-bezier(.7,0,.9,.4)}90%,100%{opacity:.9;background-position:322vw 22%,380vw 36%,360vw 63%,454vw 79%}}
 @keyframes i-defile{to{transform:translateX(-308.9px)}}
 @keyframes i-sortie{0%,78%{clip-path:polygon(0 0,130% 0,100% 100%,-30% 100%);animation-timing-function:cubic-bezier(.6,0,.4,1)}100%{clip-path:polygon(130% 0,130% 0,100% 100%,100% 100%)}}
+
+/* Téléphone : cartes rapprochées, une seule chose à la fois pendant la routine, actions à portée de pouce */
+#routine,#calib{scroll-margin-top:calc(60px + env(safe-area-inset-top,0px))}
+@media(max-width:760px){
+.band{padding-block:8px;padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px))}
+.barre{padding-inline:max(14px,env(safe-area-inset-left,0px))}
+.barre .wrap{min-height:58px}
+main>.band:first-child,.barre+.band{padding-top:16px}
+body{padding-bottom:env(safe-area-inset-bottom,0px)}
+body:has(#routine:not([hidden])) :is(.band:not(#routine,#calib,#recal),#resultat){display:none}
+#lancerRoutine,.etape .copie-actions button{width:100%}
+#lancerRoutine,.etape .copie-actions button,.prise button,#routineCorps .nav button{justify-content:center;text-align:center}
+#dropHint{display:none}
+#refHz{min-height:44px}
+.row>button.discret:first-child,.refact .discret,.etape>button.discret{margin-left:-10px}
+.prise .row:first-child{flex-wrap:nowrap}
+.prise .row:first-child button{flex:1 1 auto;padding-inline:12px;white-space:nowrap}
+.p-etat:empty{display:none}
+.drop{min-height:0;padding-block:22px}
+.condense>div:last-child{display:contents}
+.condense{margin-top:14px}
+.condense audio{grid-column:1/-1;max-width:none;margin-top:0}
+#routineCorps .nav{position:sticky;bottom:0;z-index:2;flex-wrap:nowrap;margin:0 -20px -20px;padding:10px 20px calc(12px + env(safe-area-inset-bottom,0px));background:light-dark(#fbfefe,#052a32);border-top:1px solid var(--line);border-radius:0 0 20px 20px}
+#routineCorps .nav button{flex:1 1 auto}
+#routineCorps .nav [data-act=suiv],#routineCorps .nav [data-act=fermer2]{flex-grow:3}
+}

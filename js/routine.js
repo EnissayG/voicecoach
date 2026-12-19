@@ -309,7 +309,7 @@ const Routine = typeof document === "undefined" ? null : (() => {
     $("#routine").hidden = true;
     majLanceur();
   }
-  const aller = (i) => { s.i = Math.max(0, Math.min(s.etapes.length - 1, i)); rendre(); const h = $("#routineCorps h2"); h && h.focus(); };
+  const aller = (i) => { s.i = Math.max(0, Math.min(s.etapes.length - 1, i)); rendre(); const h = $("#routineCorps h2"); h && h.focus({ preventScroll: true }); $("#routine").scrollIntoView({ block: "start" }); };
 
   // ---------- Affichage ----------
   // Texte tapé juste avant de changer d'étape : on l'analyse avant de quitter l'étape.
@@ -329,7 +329,7 @@ const Routine = typeof document === "undefined" ? null : (() => {
       <div class="etape"></div>
       <div class="row nav">
         ${s.i > 0 ? '<button type="button" data-act="prec">Précédent</button>' : ""}
-        ${et.type === "bilan" ? '<button type="button" class="main" data-act="fermer2">Terminer</button>' : `<button type="button" class="main" data-act="suiv">${fait ? "Étape suivante" : "Passer cette étape"}</button>`}
+        ${et.type === "bilan" ? '<button type="button" class="main" data-act="fermer2">Terminer</button>' : `<button type="button"${fait ? ' class="main"' : ""} data-act="suiv">${fait ? "Étape suivante" : "Passer cette étape"}</button>`}
       </div>`;
     const zone = el.querySelector(".etape");
     if (et.type === "echauffement") rendreEchauffement(zone, et);
@@ -342,7 +342,7 @@ const Routine = typeof document === "undefined" ? null : (() => {
     const p = el.querySelector('[data-act="prec"]'); if (p) p.addEventListener("click", () => aller(s.i - 1));
     const sv = el.querySelector('[data-act="suiv"]'); if (sv) sv.addEventListener("click", () => aller(s.i + 1));
   }
-  const marquerFait = () => { const b = $('#routineCorps [data-act="suiv"]'); if (b) b.textContent = "Étape suivante"; };
+  const marquerFait = () => { const b = $('#routineCorps [data-act="suiv"]'); if (b) { b.textContent = "Étape suivante"; b.classList.add("main"); } };
 
   const analyser = (canaux, sr, texte) => {
     const p = Profil.lire();
@@ -537,7 +537,7 @@ const Routine = typeof document === "undefined" ? null : (() => {
       ${pp ? "" : '<p class="hint">Première séance : la comparaison apparaîtra dès la prochaine.</p>'}
       <h3 style="margin-top:16px">Priorité n° 1 pour demain</h3>
       <div class="prio-bilan"><h3>${esc(b.priorite.titre)}</h3><p>${esc(b.priorite.exercice)}</p></div>
-      <div class="row" style="margin-top:12px"><button type="button" id="copierBilan">Copier le bilan court</button><button type="button" class="main" id="copierDetail">Copier le bilan détaillé</button><button type="button" class="partager" hidden>Partager</button></div>
+      <div class="row copie-actions" style="margin-top:12px"><button type="button" id="copierBilan">Copier le bilan court</button><button type="button" class="main" id="copierDetail">Copier le bilan détaillé</button><button type="button" class="partager" hidden>Partager</button></div>
       ${PIED_COPIE}`
       : '<p>Aucune prise enregistrée aujourd\'hui. Reviens aux étapes précédentes pour t\'enregistrer.</p>'}`;
     if (b.nbPrises) {
