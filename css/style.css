@@ -2,10 +2,12 @@
 @font-face{font-family:Inter;font-style:normal;font-weight:400 600;font-display:swap;src:url(../fonts/inter-latin.woff2) format("woff2")}
 @font-face{font-family:"Space Grotesk";font-style:normal;font-weight:500 600;font-display:swap;src:url(../fonts/space-grotesk-latin.woff2) format("woff2")}
 :root{color-scheme:light dark;
---bg:light-dark(#ffffff,#07130d);--ink:light-dark(#0b0b10,#e8f1eb);--mute:light-dark(#59616b,#9db0a5);
---line:light-dark(#e4e7ea,#1e3329);--mist:light-dark(#eafaf2,#0e2219);--green:light-dark(#00a862,#1cc47c);
---green-ink:light-dark(#ffffff,#04140c);--card:light-dark(#ffffff,#0b1a12);--band:light-dark(#f4f6f8,#0c1a13);
---ok:#0aac23;--warn:#e9a20b;--bad:#dc3c3d;--dot:light-dark(#3d5a99,#8fb0ff);--grid:light-dark(#eceef1,#1a2c23)}
+--bg:light-dark(#cdeefb,#04202c);--ink:light-dark(#0a2430,#e6f5f9);--mute:light-dark(#3b5866,#a3c2cc);
+--line:light-dark(#bcd9e4,#1d4757);--mist:light-dark(#dff5e6,#0c3a34);--green:light-dark(#0d8246,#3ad07e);
+--green-ink:light-dark(#ffffff,#03170c);--card:light-dark(rgb(255 255 255/.84),rgb(6 38 51/.86));--band:light-dark(#eaf6fb,#0a3040);--champ:light-dark(#ffffff,#072a38);
+--ok:#0aac23;--warn:#e9a20b;--bad:#dc3c3d;--dot:light-dark(#2f5fb3,#8fc4ff);--grid:light-dark(#d9eaf1,#164152);
+--verre:light-dark(rgb(255 255 255/.95),rgb(160 225 245/.28));--ombre:light-dark(rgb(10 70 100/.22),rgb(0 0 0/.45));
+--ciel1:light-dark(#3fb0ea,#021019);--ciel2:light-dark(#a8e2f9,#053447);--ciel3:light-dark(#eefbff,#0a5a62)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -174,8 +176,58 @@ textarea#repTexte{min-height:64px}
 .science ul{margin:0;padding-left:1.2em;display:grid;gap:6px;font-size:15px}
 .criteres small{font-size:13px}
 
+/* ---------- Style aéro : ciel, verre, reflets ---------- */
+html{background:var(--bg);scroll-padding-top:76px}
+body{background:none;position:relative}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+background:url(../img/paysage.svg) bottom/max(100%,900px) 34vh no-repeat,radial-gradient(60vmax 40vmax at 82% -6%,light-dark(rgb(255 255 255/.85),rgb(60 200 190/.22)),transparent 70%),linear-gradient(var(--ciel1),var(--ciel2) 45%,var(--ciel3) 80%)}
+.band{position:relative;padding-block:20px;overflow-x:clip}
+.lanceur .hint:empty{display:none}
+main{padding-bottom:40px}
+.band>.wrap{position:relative;z-index:1}
+.deco{position:absolute;z-index:0;height:auto;pointer-events:none;user-select:none;filter:drop-shadow(0 6px 8px var(--ombre))}
+.studio,.calib,.banniere,.score{background:none}
+.card,.drop,.band>.wrap:not(.grid),#resultat .wrap.grid{background:var(--card);border:1px solid var(--verre);border-radius:20px;box-shadow:0 8px 24px var(--ombre),inset 0 1px 0 var(--verre);backdrop-filter:blur(10px) saturate(1.3);-webkit-backdrop-filter:blur(10px) saturate(1.3)}
+.band>.wrap:not(.card),#resultat .wrap.grid{padding:clamp(18px,2.6vw,28px)}
+.studio>.wrap.grid{padding:0}
+.drop{border:2px dashed var(--line)}
+/* Pas de flou là où l'on enregistre : l'analyse en direct garde tout le processeur. */
+.calib .card,.drop{backdrop-filter:none;-webkit-backdrop-filter:none;background:light-dark(rgb(247 253 255/.95),rgb(6 38 51/.95))}
+.score>.wrap:not(.grid){background:linear-gradient(180deg,rgb(255 255 255/.22),rgb(255 255 255/.04) 48%,transparent 50%),linear-gradient(#12804a,#076232);color:#fff;border-color:rgb(255 255 255/.5)}
+select,textarea,.ref input{background:var(--champ)}
+.accroche{font:600 clamp(22px,3vw,32px)/1.2 "Space Grotesk",Inter,sans-serif;letter-spacing:-.01em;max-width:22ch;text-wrap:balance}
+/* Boutons brillants : reflet sur la moitié du haut */
+button:not(.discret,.rec),.btn{border-color:light-dark(#a9cddb,#2b6174);background:linear-gradient(180deg,light-dark(#fff,rgb(255 255 255/.22)),light-dark(#f3fbfe,rgb(255 255 255/.1)) 49%,light-dark(#dcf0f8,transparent) 51%,light-dark(#eefaff,rgb(255 255 255/.08))),var(--champ);box-shadow:0 1px 3px var(--ombre),inset 0 1px 0 var(--verre)}
+button.main:not(.discret){color:#fff;border-color:#06552b;background:linear-gradient(180deg,rgb(255 255 255/.22),rgb(255 255 255/.04) 49%,transparent 51%,rgb(255 255 255/.08)),linear-gradient(#107a43,#086a37);box-shadow:0 2px 6px var(--ombre),inset 0 1px 0 rgb(255 255 255/.55)}
+button:not(.discret,[disabled]):hover,.btn:hover{filter:brightness(1.05)}
+button:not([disabled]):active{translate:0 1px}
+.rec{background:radial-gradient(circle at 50% 18%,rgb(255 255 255/.65),transparent 46%),linear-gradient(#ee5a52,#bb1f27);box-shadow:0 0 0 8px light-dark(rgb(220 60 61/.16),rgb(220 60 61/.3)),0 6px 14px var(--ombre),inset 0 1px 0 rgb(255 255 255/.7)}
+
+/* ---------- Barre du haut ---------- */
+.barre{position:sticky;top:0;z-index:10;padding-inline:max(5vw,16px,env(safe-area-inset-left,0px));padding-top:env(safe-area-inset-top,0px);background:linear-gradient(180deg,light-dark(rgb(255 255 255/.92),rgb(40 110 130/.75)),light-dark(rgb(255 255 255/.72),rgb(5 40 54/.88)) 50%,light-dark(rgb(214 240 250/.8),rgb(3 28 39/.92)) 51%,light-dark(rgb(240 251 255/.88),rgb(6 48 62/.9)));border-bottom:1px solid var(--verre);box-shadow:0 3px 14px var(--ombre);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.barre .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:64px}
+.barre h1{display:flex;align-items:center;gap:8px;font-size:22px;line-height:1.2}
+.barre button.connecte{border-color:transparent;background:none;box-shadow:none;padding:0 4px 0 12px}
+.barre .nom{max-width:11em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.avatar{flex:none;width:42px;height:42px;border-radius:50%;overflow:hidden;display:grid;place-items:center;color:#fff;font:600 18px "Space Grotesk",sans-serif;background:radial-gradient(circle at 50% 0,rgb(255 255 255/.45),transparent 45%),linear-gradient(#1b7fb3,#0b5f8e);border:2px solid #fff;box-shadow:0 1px 5px var(--ombre)}
+.avatar img{width:100%;height:100%;object-fit:cover}
+
 /* ---------- Compte ---------- */
-.compte{max-width:360px}
-.compte form{margin-bottom:8px}
-.compte input{flex:1 1 180px;font:inherit;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink)}
-#compteNom{overflow-wrap:anywhere}
+dialog{width:min(440px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;color:var(--ink);background:light-dark(rgb(250 254 255/.97),rgb(6 38 51/.97));border:1px solid var(--verre);border-radius:20px;padding:22px;box-shadow:0 20px 60px rgb(0 20 35/.45)}
+dialog::backdrop{background:rgb(2 35 52/.45)}
+dialog form,#compteConnecte{display:grid;gap:8px}
+#compteConnecte{gap:18px;margin-top:12px}
+dialog label.l{margin:8px 0 0}
+dialog input{width:100%;font:inherit;font-size:16px;min-height:44px;padding:0 14px;color:var(--ink);background:var(--champ);border:1px solid var(--line);border-radius:12px}
+dialog form>button{justify-content:center;margin-top:10px}
+dialog form>button.discret{margin-top:0}
+#deconnecter{justify-self:start}
+#compteMsg{font-weight:500;margin-top:12px}
+#compteMsg:empty{display:none}
+#compteEtat{margin-top:6px}
+.champ{display:flex;gap:8px}
+.champ button{flex:none}
+.identite{display:flex;gap:16px;align-items:center}
+.identite p{overflow-wrap:anywhere;margin-bottom:8px}
+.grand-avatar{width:84px;height:84px;font-size:34px}
+@media(max-width:400px){.barre .nom{max-width:7em}}

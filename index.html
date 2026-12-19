@@ -11,11 +11,52 @@
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-<header class="band top">
+<header class="barre">
+  <div class="wrap">
+    <h1><img src="img/micro.webp" alt="" width="34" height="34">Coach voix</h1>
+    <button id="ouvrirCompte" type="button" hidden>Se connecter</button>
+  </div>
+</header>
+
+<dialog id="compte" aria-labelledby="compteTitre">
+  <div class="calib-tete"><h2 id="compteTitre">Se connecter</h2><button id="compteFermer" type="button" class="discret">Fermer</button></div>
+  <form id="compteForm">
+    <p class="hint">Retrouve ta voix posée, tes séances et ton historique sur tous tes appareils.</p>
+    <label class="l" for="compteMail">Adresse courriel</label>
+    <input id="compteMail" type="email" autocomplete="username" required>
+    <label class="l" for="compteMdp">Mot de passe</label>
+    <input id="compteMdp" type="password" autocomplete="current-password" required>
+    <button id="connecter" type="submit" class="main">Se connecter</button>
+    <button id="lienMagique" type="button" class="discret">Mot de passe oublié ? Recevoir un lien</button>
+  </form>
+  <div id="compteConnecte" hidden>
+    <div class="identite">
+      <span id="compteAvatar" class="avatar grand-avatar"></span>
+      <div>
+        <p id="compteMailAffiche"></p>
+        <div class="row"><button id="photoChanger" type="button">Changer la photo</button><button id="photoRetirer" type="button" class="discret" hidden>Retirer</button></div>
+        <input id="photoFichier" type="file" accept="image/*" hidden>
+      </div>
+    </div>
+    <form id="nomForm">
+      <label class="l" for="compteNom">Nom affiché</label>
+      <div class="champ"><input id="compteNom" maxlength="40" autocomplete="nickname"><button type="submit">Enregistrer</button></div>
+    </form>
+    <form id="mdpForm">
+      <label class="l" for="nouveauMdp">Nouveau mot de passe</label>
+      <div class="champ"><input id="nouveauMdp" type="password" minlength="8" autocomplete="new-password" required><button type="submit">Changer</button></div>
+    </form>
+    <button id="deconnecter" type="button">Se déconnecter</button>
+  </div>
+  <p id="compteMsg" role="status"></p>
+  <p id="compteEtat" class="hint" role="status"></p>
+</dialog>
+
+<section class="band top" aria-label="Ta voix posée">
   <div class="wrap">
     <div>
-      <h1>Coach voix</h1>
-      <p class="sub">Dis une phrase, et vois tout de suite si elle sonne posée : fins de phrases, hauteur, débit, volume, tics. L'analyse se fait dans ton navigateur.</p>
+      <p class="accroche">Dis une phrase, et vois tout de suite si elle sonne posée.</p>
+      <p class="sub">Fins de phrases, hauteur, débit, volume, tics. L'analyse se fait dans ton navigateur.</p>
     </div>
     <div class="refbox">
       <label class="ref" for="refHz"><span id="refLabel">Voix posée</span> <input id="refHz" type="number" min="60" max="350" step="1" placeholder="—" inputmode="numeric"> Hz</label>
@@ -23,19 +64,9 @@
         <button id="ouvrirCalib" type="button">Calibrer ma voix posée</button>
         <button id="microChange" type="button" class="discret">J'ai changé de micro</button>
       </div>
-      <details id="compte" class="compte" hidden>
-        <summary id="compteTitre">Se connecter</summary>
-        <form id="compteForm" class="row">
-          <label for="compteMail" class="hint">Reçois un lien par courriel pour retrouver tes données sur tous tes appareils.</label>
-          <input id="compteMail" type="email" autocomplete="email" placeholder="ton adresse courriel" required>
-          <button type="submit">Recevoir le lien</button>
-        </form>
-        <div id="compteConnecte" class="row" hidden><span id="compteNom"></span><button id="deconnecter" type="button">Se déconnecter</button></div>
-        <p id="compteEtat" class="hint" role="status"></p>
-      </details>
     </div>
   </div>
-</header>
+</section>
 
 <div id="recal" class="band banniere" role="status" hidden>
   <div class="wrap row">
@@ -127,7 +158,7 @@
       </div>
     </div>
   </div>
-  <div class="band" style="padding-top:0">
+  <div class="band">
     <div class="wrap">
       <h2>Ta voix</h2>
       <div class="chart" id="chart"><svg id="svg" role="img" aria-label="Courbe de la hauteur et du volume de la voix"></svg><div class="tip" id="tip" hidden></div></div>
@@ -138,7 +169,7 @@
       </details>
     </div>
   </div>
-  <div class="band" style="background:var(--band)">
+  <div class="band">
     <div class="wrap">
       <h2>Coaching</h2>
       <div class="row">
@@ -165,7 +196,7 @@
     <h2>Historique</h2>
     <p class="hint" id="histoEtat"></p>
     <div id="histo"></div>
-    <p class="note" style="margin-top:20px">Repères indicatifs : compare-toi surtout à toi-même, avec le même micro et dans la même pièce. En français, une voix qui monte avant une virgule est normale ; c'est la fin de l'énoncé qui doit descendre. Le son ne quitte jamais ton appareil. Si tu te connectes, tes mesures et le texte de tes phrases sont enregistrés dans ton compte.</p>
+    <p class="note" style="margin-top:20px">Repères indicatifs : compare-toi surtout à toi-même, avec le même micro et dans la même pièce. En français, une voix qui monte avant une virgule est normale ; c'est la fin de l'énoncé qui doit descendre. Le son ne quitte jamais ton appareil. Si tu te connectes, tes mesures, le texte de tes phrases, ton nom et ta photo sont enregistrés dans ton compte.</p>
   </div>
 </section>
 </main>
@@ -179,5 +210,6 @@
 <script src="js/config.js"></script>
 <script src="js/synchro.js"></script>
 <script src="js/compte.js"></script>
+<script src="js/decor.js"></script>
 </body>
 </html>

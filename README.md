@@ -31,8 +31,11 @@ js/calibration.js     calibration guidée (calculs purs + interface)
 js/routine.js         routine du jour et progression (calculs purs + interface)
 js/config.js          URL et clé publique du projet Supabase
 js/synchro.js         envoi et réception avec Supabase
-js/compte.js          connexion par lien magique
+js/compte.js          connexion, photo, nom et mot de passe
+js/decor.js           images posées au hasard derrière les panneaux
+img/                  paysage et images Fluent Emoji de Microsoft (licence MIT)
 supabase/schema.sql   tables, règles RLS et droits
+supabase/comptes.sql  table du profil affiché (nom et photo)
 vendor/supabase.js    supabase-js 2.120.1, hébergé avec le site (licence MIT)
 data/phrases.json     banque de phrases
 data/scenarios.json   scénarios en quatre répliques
@@ -56,13 +59,15 @@ Données gardées dans le `localStorage` du navigateur :
 - L'app écrit toujours d'abord dans le `localStorage`. Une fois connectée, elle envoie ce qui attend et reçoit le reste : à l'ouverture, après chaque prise, au retour sur l'onglet et au retour du réseau.
 - À la première connexion, les données déjà présentes sont importées. Leurs identifiants viennent de leur date : pas de doublons.
 - En cas de conflit, la version la plus récente gagne. Une séance faite sur deux appareils est fusionnée étape par étape.
+- On se connecte avec une adresse et un mot de passe. « Mot de passe oublié » envoie un lien de connexion par courriel ; on choisit ensuite un nouveau mot de passe dans « Mon profil ».
+- La photo est recadrée et réduite à 256 × 256 px dans le navigateur avant l'envoi.
 - Jamais envoyés : le son et le nom des fichiers importés.
 - Les règles RLS limitent chaque compte à ses propres lignes. La clé de `js/config.js` est publique ; une clé `service_role` ou `sb_secret_…` ne doit jamais être dans ce dépôt.
 - Hors ligne, l'app marche si la page est déjà ouverte.
 
 Mise en place dans Supabase :
 
-1. **SQL Editor** : coller `supabase/schema.sql`, puis **Run**.
+1. **SQL Editor** : coller `supabase/schema.sql`, puis **Run**. Faire pareil avec `supabase/comptes.sql`.
 2. **Authentication > Users** : créer le compte.
 3. Facultatif : dans **Authentication > Sign In / Providers**, désactiver « Allow new users to sign up ». L'app elle-même ne crée pas de compte : elle connecte seulement ceux qui existent.
 4. **Authentication > URL Configuration** : mettre l'adresse Netlify dans **Site URL**, et l'ajouter aux **Redirect URLs** avec `http://localhost:8000/`.
