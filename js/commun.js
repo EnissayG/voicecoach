@@ -22,11 +22,11 @@ const CV = (() => {
     CLE: "coach-voix-profil-v1",
     CLE_HISTO: "coach-voix-calibrations-v1",
     lire() { const p = lire(this.CLE, null); return p && typeof p === "object" && p.refHz >= 60 && p.refHz <= 350 ? p : null; },
-    // Remplace le profil. Une calibration complète est aussi ajoutée à l'historique.
+    // Remplace le profil. Une calibration complète est aussi ajoutée à l'historique (ou y remplace celle du même id).
     ecrire(p, { historique = false } = {}) {
       ecrire(this.CLE, p);
       if (historique) {
-        const h = this.historique();
+        const h = this.historique().filter((x) => !p.id || x.id !== p.id);
         h.unshift(p);
         ecrire(this.CLE_HISTO, h.slice(0, 50));
       }
@@ -38,6 +38,8 @@ const CV = (() => {
       this.ecrire(p);
     },
     effacer() { try { localStorage.removeItem(this.CLE); } catch (e) {} document.dispatchEvent(new CustomEvent("cv:profil", { detail: null })); },
+    // « Revenir à l'ancienne valeur » : la calibration reste dans l'historique, marquée comme annulée.
+    annuler(id) { ecrire(this.CLE_HISTO, this.historique().map((x) => (x.id === id ? Object.assign({}, x, { annulee: true }) : x))); },
     historique() { const h = lire(this.CLE_HISTO, []); return Array.isArray(h) ? h : []; },
     // Ancienne valeur, pour l'afficher à côté de la nouvelle : profil, sinon réglage de l'ancienne version, sinon 128 Hz.
     ancienneRef() {

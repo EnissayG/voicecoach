@@ -620,8 +620,9 @@ const Calibration = typeof document === "undefined" ? null : (() => {
     const a = s.auto, c = calculAuto();
     a.calcul = c;
     if (c.fiable) {
+      a.id = a.id || new Date().toISOString(); // le même pour tous les tests refaits dans cette calibration
       const profil = {
-        refHz: c.r.refHz, p10Hz: c.r.p10Hz, p90Hz: c.r.p90Hz, refArt: c.r.refArt, date: new Date().toISOString(),
+        id: a.id, refHz: c.r.refHz, p10Hz: c.r.p10Hz, p90Hz: c.r.p90Hz, refArt: c.r.refArt, date: new Date().toISOString(),
         prises: c.prises.map((p) => ({ type: p.type, medianeHz: p.medianeHz, secondesUtiles: p.secondesUtiles })),
         source: "calibration-auto",
       };
@@ -671,11 +672,12 @@ const Calibration = typeof document === "undefined" ? null : (() => {
       const t = TESTS.find((x) => x.cle === b.dataset.refaire);
       lancerAuto([t]);
     }));
-    el.querySelector('[data-act="toutRefaire"]').addEventListener("click", () => { const av = s.auto; s.auto = { mesures: {}, profilAvant: av.profilAvant, avantHz: av.avantHz }; lancerAuto(); });
+    el.querySelector('[data-act="toutRefaire"]').addEventListener("click", () => { const av = s.auto; s.auto = { mesures: {}, profilAvant: av.profilAvant, avantHz: av.avantHz, id: av.id }; lancerAuto(); });
     const an = el.querySelector('[data-act="annulerCalib"]');
     if (an) an.addEventListener("click", () => {
       if (a.profilAvant) Profil.ecrire(a.profilAvant);
       else Profil.effacer();
+      Profil.annuler(a.id);
       a.enregistre = false; a.calcul.fiable = false;
       rendre();
       corps().querySelector(".mesure").innerHTML = ICONES.info + `<span>Ancienne valeur rétablie${a.profilAvant ? ` : ${a.profilAvant.refHz} Hz` : " (voix non calibrée)"}.</span>`;
