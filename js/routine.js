@@ -228,6 +228,31 @@ const Routine = typeof document === "undefined" ? null : (() => {
     sauverSession();
     document.dispatchEvent(new CustomEvent("cv:analyse"));
   }
+  // Détail d'une prise, pour le bilan détaillé. Les étapes s'en servent avant noterEtape, qui enregistre la séance.
+  function noterDetail(res, meta, ts) {
+    const p = Profil.lire();
+    if (p) s.session.voix = { refHz: p.refHz, p10Hz: p.p10Hz, p90Hz: p.p90Hz, date: p.date, corrigeLe: p.corrigeLe };
+    Seances.noterDetail(s.session, BilanDetail.detailPrise(res, meta, ts));
+  }
+  // Calibration faite juste avant la séance ou pendant : gardée avec elle, sauf si elle est annulée ensuite.
+  function noterCalibration(p, ancienHz) {
+    if (!p || !s.session) return;
+    s.session.calibration = { id: p.id || p.date, date: p.date, refHz: p.refHz, ancienHz, graveHz: p.graveHz, aiguHz: p.aiguHz, etendueSt: p.etendueSt, positionPct: p.positionPct };
+    s.session.voix = { refHz: p.refHz, p10Hz: p.p10Hz, p90Hz: p.p90Hz, date: p.date };
+    s.session.prises = (s.session.prises || []).filter((x) => x.etape !== "calibration");
+    Seances.noterDetail(s.session, ...(p.prises || []).map((x, k) => ({ cle: "calibration-" + x.type, etape: "calibration", consigne: x.type, ts: Date.parse(p.date) + k, mesures: { hz: x.medianeHz } })));
+  }
+  function surProfil(p) {
+    if (!s.session || $("#routine").hidden) return;
+    const avant = s.profil, c = s.session.calibration;
+    s.profil = p;
+    if (p && p.source && p.date !== (avant && avant.date) && Date.parse(p.date) > s.session.debut) noterCalibration(p, c && c.id === p.id ? c.ancienHz : avant ? avant.refHz : null);
+    else if (c && (!p || p.date < c.date)) { // « Revenir à l'ancienne valeur »
+      delete s.session.calibration;
+      s.session.prises = (s.session.prises || []).filter((x) => x.etape !== "calibration");
+    } else return;
+    if (s.session.etapes.length) sauverSession();
+  }
   const etapeNotee = (cle) => s.session && s.session.etapes.find((x) => x.cle === cle);
 
   async function chargerDonnees() {
@@ -250,9 +275,9 @@ const Routine = typeof document === "undefined" ? null : (() => {
     return e;
   }
 
-  async function demarrer() {
+  async function demarrer(calibree) {
     if (!Calibration.estCalibre()) {
-      Calibration.ouvrir({ apres: () => demarrer(), raison: "Avant ta première routine, mesurons ta voix posée : la routine s'en sert pour noter ta hauteur. Compte environ 4 minutes." });
+      Calibration.ouvrir({ apres: () => demarrer(true), raison: "Avant ta première routine, mesurons ta voix posée : la routine s'en sert pour noter ta hauteur. Compte environ 4 minutes." });
       return;
     }
     const b = $("#lancerRoutine");
@@ -268,6 +293,8 @@ const Routine = typeof document === "undefined" ? null : (() => {
     s.session = sessions.find((x) => x.date === s.cle && !x.termine) || { id: Date.now(), date: s.cle, debut: Date.now(), termine: false, etapes: [] };
     const faites = new Set(s.session.etapes.map((x) => x.cle));
     s.i = Math.max(0, s.etapes.findIndex((x) => !faites.has(x.cle)));
+    s.profil = Profil.lire();
+    if (calibree === true) noterCalibration(s.profil, null);
     s.echelle = {};
     $("#routine").hidden = false;
     rendre();
@@ -340,7 +367,7 @@ const Routine = typeof document === "undefined" ? null : (() => {
       b.textContent = ouvert ? "Cacher la version faible" : "Voir la version faible";
     });
   }
-  function priseSimple(zone, et, texteFn, extra = {}) {
+  function priseSimple(zone, et, texteFn, extra, meta) {
     const hote = zone.querySelector(".hote-prise"), out = zone.querySelector(".res-prise");
     s.widgets.push(creerPrise(hote, {
       maxS: 30,
@@ -349,6 +376,7 @@ const Routine = typeof document === "undefined" ? null : (() => {
         const res = analyser(canaux, sr, texte);
         out.innerHTML = condense(res, blob);
         const r = R.resumePrise(res, Object.assign({ type: et.type, texte: texte.slice(0, 200) }, extra));
+        noterDetail(res, Object.assign({ cle: et.cle, texte }, meta), r.ts);
         noterEtape(et.cle, r);
         Seances.noterPrise(s.session, et.cle, r, texte);
         marquerFait();
@@ -356,13 +384,16 @@ const Routine = typeof document === "undefined" ? null : (() => {
     }));
   }
 
+  const metaPhrase = (p) => ({ id: p.id, categorie: p.categorie, niveau: p.niveau, contexte: p.contexte, source: "modele" });
+
   function rendreEchauffement(zone, et) {
     zone.innerHTML = `<h3>Échauffement</h3>
       <p class="consigne">Grande expiration. Relâche les épaules. Fais un « mmm » détendu, bouche fermée, pendant 3 secondes. Garde cette hauteur-là pour parler.</p>
       ${blocPhrase(et.phrase)}
       <div class="hote-prise"></div><div class="res-prise"></div>`;
     brancherFaible(zone);
-    priseSimple(zone, et, () => et.phrase.phrase, { categorie: et.phrase.categorie, niveau: et.phrase.niveau, phraseId: et.phrase.id });
+    priseSimple(zone, et, () => et.phrase.phrase, { categorie: et.phrase.categorie, niveau: et.phrase.niveau, phraseId: et.phrase.id },
+      Object.assign({ etape: "echauffement", position: 1, total: 1 }, metaPhrase(et.phrase)));
   }
 
   function rendreEchelle(zone, et) {
@@ -397,6 +428,8 @@ const Routine = typeof document === "undefined" ? null : (() => {
         surAudio: ({ canaux, sr, blob }) => {
           const res = analyser(canaux, sr, et.phrase.phrase);
           res3[k] = R.resumePrise(res, { variante: k });
+          noterDetail(res, Object.assign({ cle: `${et.cle}-${k}`, etape: "echelle", position: V.findIndex((v) => v[0] === k) + 1, total: V.length, consigne: k, texte: et.phrase.phrase }, metaPhrase(et.phrase), { contexte: null }), res3[k].ts);
+          if (s.session.etapes.length) sauverSession();
           Seances.noterPrise(s.session, `${et.cle}-${k}`, res3[k], et.phrase.phrase);
           sortie.innerHTML = k === "affirmee" ? condense(res, blob).replace(/<p class="verdict-etape">[\s\S]*<\/p>/, "") : "";
           majTableau();
@@ -412,7 +445,8 @@ const Routine = typeof document === "undefined" ? null : (() => {
       ${blocPhrase(p)}
       <div class="hote-prise"></div><div class="res-prise"></div>`;
     brancherFaible(zone);
-    priseSimple(zone, et, () => p.phrase, { categorie: p.categorie, niveau: p.niveau, phraseId: p.id });
+    priseSimple(zone, et, () => p.phrase, { categorie: p.categorie, niveau: p.niveau, phraseId: p.id },
+      Object.assign({ etape: "phrases", position: et.k + 1, total: s.choix.phrases.length }, metaPhrase(p)));
   }
 
   function rendreScenario(zone, et) {
@@ -426,7 +460,8 @@ const Routine = typeof document === "undefined" ? null : (() => {
       <p class="hint"><strong>Objectif vocal :</strong> ${esc(r.objectif)}</p>
       <p class="hint"><strong>Piège à éviter :</strong> ${esc(r.piege)}</p>
       <div class="hote-prise"></div><div class="res-prise"></div>`;
-    priseSimple(zone, et, () => zone.querySelector("#repTexte").value.trim() || r.reponse, { categorie: sc.categorie, scenarioId: sc.id, replique: et.k });
+    priseSimple(zone, et, () => zone.querySelector("#repTexte").value.trim() || r.reponse, { categorie: sc.categorie, scenarioId: sc.id, replique: et.k },
+      { etape: "scenario", position: et.k + 1, total: sc.repliques.length, id: sc.id, categorie: sc.categorie, contexte: r.autre });
   }
 
   function rendreBilan(zone) {
@@ -507,7 +542,8 @@ const Routine = typeof document === "undefined" ? null : (() => {
   }
 
   function init() {
-    $("#lancerRoutine").addEventListener("click", demarrer);
+    $("#lancerRoutine").addEventListener("click", () => demarrer());
+    document.addEventListener("cv:profil", (e) => surProfil(e.detail));
     majLanceur();
     rendreProgression();
     document.addEventListener("cv:routine", () => { rendreProgression(); majLanceur(); });
