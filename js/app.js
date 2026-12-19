@@ -197,32 +197,21 @@ drop.addEventListener("drop", (e) => { e.preventDefault(); drop.classList.remove
 // Enregistrement direct, quand le navigateur le permet
 const micOk = CV.micOk;
 if (micOk) { $("#rec").hidden = false; $("#recHint").hidden = false; }
-let rec = null, flux = null, raf = 0, minuteur = 0;
+let rec = null, ouverture = false;
 $("#rec").addEventListener("click", async () => {
-  if (rec) { rec.stop(); return; }
+  if (rec) { rec.arreter(); return; }
+  if (ouverture) return; // micro en train de s'ouvrir
+  ouverture = true;
   try {
-    flux = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    rec = await CV.enregistrer({ maxS: 60, surNiveau: (m) => { $("#meter i").style.width = Math.min(100, m * 140) + "%"; } });
   } catch (e) { dire("Micro refusé ou indisponible ici : importe plutôt un mémo vocal."); $("#rec").hidden = true; $("#recHint").hidden = true; return; }
-  const morceaux = [];
-  rec = new MediaRecorder(flux);
-  rec.ondataavailable = (e) => e.data.size && morceaux.push(e.data);
-  rec.onstop = () => {
-    cancelAnimationFrame(raf); clearTimeout(minuteur);
-    flux.getTracks().forEach((t) => t.stop());
-    $("#rec").classList.remove("on"); $("#rec").setAttribute("aria-label", "Enregistrer"); $("#meter").hidden = true;
-    const blob = new Blob(morceaux, { type: rec.mimeType || "audio/webm" });
-    rec = null;
-    traiter(blob, "Enregistrement");
-  };
-  const AC = window.AudioContext || window.webkitAudioContext, ctx = new AC(), an = ctx.createAnalyser();
-  ctx.createMediaStreamSource(flux).connect(an);
-  const buf = new Float32Array(an.fftSize);
-  const boucle = () => { an.getFloatTimeDomainData(buf); let m = 0; for (const v of buf) m = Math.max(m, Math.abs(v)); $("#meter i").style.width = Math.min(100, m * 140) + "%"; raf = requestAnimationFrame(boucle); };
-  boucle();
-  rec.start();
-  minuteur = setTimeout(() => rec && rec.stop(), 60000);
+  finally { ouverture = false; }
   $("#rec").classList.add("on"); $("#rec").setAttribute("aria-label", "Arrêter"); $("#meter").hidden = false;
   dire("Enregistrement… parle, puis appuie pour arrêter.");
+  const blob = await rec.fini;
+  rec = null;
+  $("#rec").classList.remove("on"); $("#rec").setAttribute("aria-label", "Enregistrer"); $("#meter").hidden = true;
+  traiter(blob, "Enregistrement");
 });
 
 // ---------- Copier ----------
