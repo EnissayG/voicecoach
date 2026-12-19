@@ -248,7 +248,8 @@ const Routine = typeof document === "undefined" ? null : (() => {
     s.profil = p;
     if (p && p.source && p.date !== (avant && avant.date) && Date.parse(p.date) > s.session.debut) noterCalibration(p, c && c.id === p.id ? c.ancienHz : avant ? avant.refHz : null);
     else if (c && (!p || p.date < c.date)) { // « Revenir à l'ancienne valeur »
-      delete s.session.calibration;
+      s.session.calibration = null; // null, pas effacé : la fusion avec la version enregistrée doit la retirer aussi
+      s.session.voix = p ? { refHz: p.refHz, p10Hz: p.p10Hz, p90Hz: p.p90Hz, date: p.date, corrigeLe: p.corrigeLe } : null;
       s.session.prises = (s.session.prises || []).filter((x) => x.etape !== "calibration");
     } else return;
     if (s.session.etapes.length) sauverSession();
@@ -317,7 +318,8 @@ const Routine = typeof document === "undefined" ? null : (() => {
     finirAttente();
     s.widgets.forEach((w) => w.arreter());
     s.widgets = [];
-    s.urls.forEach((u) => URL.revokeObjectURL(u));
+    const anciennes = s.urls; // libérées un peu plus tard : un lecteur tout juste créé peut encore s'en servir
+    setTimeout(() => anciennes.forEach((u) => URL.revokeObjectURL(u)), 2000);
     s.urls = [];
     const et = s.etapes[s.i], el = $("#routineCorps"), n = s.etapes.length;
     const fait = etapeNotee(et.cle);
@@ -491,13 +493,16 @@ const Routine = typeof document === "undefined" ? null : (() => {
     if (CV.brancherDictee) CV.brancherDictee(zone.querySelector("#repDicte"), champ);
   }
 
+  const aIndice = (x) => (x.etapes || []).some((e) => e.indice !== null && e.indice !== undefined);
+  const precedente = (se) => lireSessions().filter((x) => x.id !== se.id && (x.debut || 0) < se.debut && aIndice(x)).pop() || null;
+
   function rendreBilan(zone) {
     if (s.session.etapes.length) { // sans aucune prise, la séance n'est pas faite
       s.session.termine = true;
       s.session.fin = Date.now();
       sauverSession();
     }
-    const prec = lireSessions().filter((x) => x.id !== s.session.id && (x.debut || 0) < s.session.debut && (x.etapes || []).some((e) => e.indice !== null && e.indice !== undefined)).pop() || null;
+    const prec = precedente(s.session);
     const b = R.bilan(s.session, prec), txt = R.texteBilan(b, s.cle);
     const comp = (v, p, unite = "", inv = false) => {
       if (v === null || v === undefined || p === null || p === undefined) return "";
@@ -518,16 +523,34 @@ const Routine = typeof document === "undefined" ? null : (() => {
       ${pp ? "" : '<p class="hint">Première séance : la comparaison apparaîtra dès la prochaine.</p>'}
       <h3 style="margin-top:16px">Priorité n° 1 pour demain</h3>
       <div class="prio-bilan"><h3>${esc(b.priorite.titre)}</h3><p>${esc(b.priorite.exercice)}</p></div>
-      <div class="row" style="margin-top:12px"><button type="button" class="main" id="copierBilan">Copier le bilan</button></div>
-      <p class="hint" id="bilanEtat" role="status"></p>
-      <textarea class="copie" id="bilanCopie" readonly hidden aria-label="Bilan à copier"></textarea>`
+      <div class="row" style="margin-top:12px"><button type="button" id="copierBilan">Copier le bilan court</button><button type="button" class="main" id="copierDetail">Copier le bilan détaillé</button><button type="button" class="partager" hidden>Partager</button></div>
+      ${PIED_COPIE}`
       : '<p>Aucune prise enregistrée aujourd\'hui. Reviens aux étapes précédentes pour t\'enregistrer.</p>'}`;
-    const bc = zone.querySelector("#copierBilan");
-    if (bc) bc.addEventListener("click", async () => {
-      try { await navigator.clipboard.writeText(txt); zone.querySelector("#bilanEtat").textContent = "Bilan copié. Colle-le dans ta conversation avec Claude."; }
-      catch (e) { const c = zone.querySelector("#bilanCopie"); c.value = txt; c.hidden = false; c.focus(); c.select(); zone.querySelector("#bilanEtat").textContent = "Copie automatique bloquée : le bilan est sélectionné, copie-le."; }
+    if (b.nbPrises) {
+      brancherCopie(zone, zone.querySelector("#copierBilan"), () => txt);
+      brancherCopie(zone, zone.querySelector("#copierDetail"), () => BilanDetail.texteDetaille(s.session, prec));
+      brancherPartage(zone, () => BilanDetail.texteDetaille(s.session, prec));
+    }
+  }
+
+  // ---------- Copier et partager ----------
+  // zone contient .copie-etat (message) et .copie (texte à copier à la main si le navigateur refuse).
+  function brancherCopie(zone, bouton, texte) {
+    bouton.addEventListener("click", async () => {
+      const t = texte(), etat = zone.querySelector(".copie-etat"), c = zone.querySelector(".copie");
+      etat.textContent = ""; c.hidden = true;
+      try { await navigator.clipboard.writeText(t); etat.textContent = "Copié ✓ Colle-le dans ta conversation avec Claude."; }
+      catch (e) { etat.textContent = "Copie le texte ci-dessous"; c.value = t; c.hidden = false; c.focus(); c.select(); }
     });
   }
+  function brancherPartage(zone, texte) {
+    const b = zone.querySelector(".partager");
+    if (!navigator.share) return;
+    b.hidden = false;
+    b.addEventListener("click", () => navigator.share({ title: "Bilan Coach voix", text: texte() })
+      .catch((e) => { if (e.name !== "AbortError") zone.querySelector(".copie-etat").textContent = "Partage impossible ici : utilise « Copier le bilan détaillé »."; }));
+  }
+  const PIED_COPIE = '<p class="hint copie-etat" role="status"></p><textarea class="copie" readonly hidden aria-label="Bilan à copier"></textarea>';
 
   function majLanceur() {
     const auj = lireSessions().filter((x) => x.date === R.jourCle() && (x.etapes || []).length);
@@ -544,6 +567,8 @@ const Routine = typeof document === "undefined" ? null : (() => {
       el.innerHTML = '<p class="muted">Ta série, ton indice par séance et tes fins ↘ par catégorie apparaîtront ici après ta première routine.</p>';
       return;
     }
+    const ouverte = !!el.querySelector(".seances[open]"); // la liste reste ouverte quand la progression se met à jour
+    const passees = ses.filter((x) => (x.etapes || []).length).slice(-30).reverse();
     const n = R.serie(ses, auj), barres = R.parSeance(ses, 14), cats = R.finsParCategorie(ses);
     const faiteAuj = ses.some((x) => x.date === auj && (x.etapes || []).length);
     el.innerHTML = `<div class="grid">
@@ -565,7 +590,20 @@ const Routine = typeof document === "undefined" ? null : (() => {
         <p class="hint">Part des prises dont la fin descend, toutes séances confondues.</p>
         ${cats.length ? cats.map((c) => `<div class="histo-row cat-row"><span>${esc(c.nom)}</span><span class="bar"><i style="width:${Math.max(2, Math.round(100 * c.taux))}%"></i></span><span class="n">${Math.round(100 * c.taux)} %</span><span class="muted cat-n">${c.descend} sur ${c.total}</span></div>`).join("") : '<p class="muted">Pas encore de données.</p>'}
       </div>
-    </div>`;
+    </div>
+    <details class="seances"${ouverte ? " open" : ""}><summary>Séances passées (${passees.length})</summary>
+      ${passees.map((x) => `<div class="seance" data-id="${esc(x.id)}">
+        <p><strong>${esc(dateCourte(x.date))}</strong> <span class="muted">${x.debut ? new Date(x.debut).toLocaleTimeString("fr-CA", { hour: "2-digit", minute: "2-digit" }) + " · " : ""}indice ${R.bilan(x, null).indiceMoyen ?? "n/d"}/100${x.termine ? "" : " · non terminée"}</span></p>
+        ${BilanDetail.disponible(x) ? `<div class="row"><button type="button" class="detail">Copier le bilan détaillé</button><button type="button" class="partager" hidden>Partager</button></div>${PIED_COPIE}` : `<p class="hint">${BilanDetail.INDISPONIBLE}</p>`}
+      </div>`).join("")}
+    </details>`;
+    el.querySelectorAll(".seance").forEach((z, k) => {
+      const b = z.querySelector(".detail");
+      if (!b) return;
+      const texte = () => BilanDetail.texteDetaille(passees[k], precedente(passees[k]));
+      brancherCopie(z, b, texte);
+      brancherPartage(z, texte);
+    });
   }
 
   function init() {

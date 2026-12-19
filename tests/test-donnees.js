@@ -34,6 +34,12 @@ ok("prises numérotées, la dernière est gardée, une réanalyse ne compte pas"
 D.Seances.ecrire(d);
 const ligneD = D.File.lire()["seances:9"];
 ok("la ligne envoyée garde les mêmes colonnes", Object.keys(ligneD).sort().join() === Object.keys(ligne).sort().join());
+const cal = { id: 10, date: "2026-12-02", debut: t + 10, etapes: [], calibration: { refHz: 118 }, prises: [{ cle: "calibration-texte", etape: "calibration", ts: 1 }, { cle: "x", ts: 2 }] };
+D.Seances.ecrire(cal);
+Object.assign(cal, { calibration: null, prises: cal.prises.slice(1) });
+D.Seances.ecrire(cal);
+const relue = D.Seances.lire().find((x) => x.id === 10);
+ok("une calibration annulée ne revient pas à la fusion", !relue.calibration && resume(relue.prises) === "x1*");
 D.Seances.ranger({ id: 9, date: "2026-12-02", debut: t + 9, etapes: [] }); localStorage.setItem("coach-voix-envoi-v1", "{}");
 D.recevoir("seances", [ligneD]);
 const recue = D.Seances.lire().find((x) => x.id === 9);

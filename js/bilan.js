@@ -90,7 +90,7 @@ const BilanDetail = (() => {
     const c = session.calibration;
     if (c) {
       L.push(`Calibration pendant la séance : ${nb(c.refHz, 0)} Hz (avant : ${existe(c.ancienHz) ? nb(c.ancienHz, 0) + " Hz" : "aucune"})`);
-      L.push("  Médiane de chaque prise : " + (session.prises.filter((p) => p.etape === "calibration").map((p) => `${CONSIGNES[p.consigne] || p.consigne} ${existe(p.mesures.hz) ? nb(p.mesures.hz, 0) + " Hz" : "non mesurée"}`).join(" · ") || "non mesurée"));
+      L.push("  Médiane de chaque prise : " + (session.prises.filter((p) => p.etape === "calibration" && p.gardee).map((p) => `${CONSIGNES[p.consigne] || p.consigne} ${existe(p.mesures.hz) ? nb(p.mesures.hz, 0) + " Hz" : "non mesurée"}`).join(" · ") || "non mesurée"));
       L.push("  Étendue : " + (existe(c.etendueSt) ? `${nb(c.graveHz, 0)} à ${nb(c.aiguHz, 0)} Hz (${nb(c.etendueSt)} demi-tons)${existe(c.positionPct) ? `, voix posée à ${nb(c.positionPct, 0)} % à partir du bas` : ""}` : "non mesurée"));
     }
     L.push("Lecture : ↘ la fin descend, → plate, ↗ monte ; st = demi-tons. Les tics sont cherchés dans le texte écrit, pas dans le son. « Phrase modèle » : le texte affiché, l'app ne vérifie pas les mots prononcés.");

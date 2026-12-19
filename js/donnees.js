@@ -88,7 +88,8 @@ const Donnees = (() => {
   function fusionner(a, b) {
     const etapes = new Map();
     for (const e of [...(a.etapes || []), ...(b.etapes || [])]) { const x = etapes.get(e.cle); if (!x || (e.ts || 0) >= (x.ts || 0)) etapes.set(e.cle, e); }
-    const fin = Math.max(a.fin || 0, b.fin || 0), prises = numeroter([...(a.prises || []), ...(b.prises || [])]);
+    const fin = Math.max(a.fin || 0, b.fin || 0), annulee = b.calibration === null;
+    const prises = numeroter([...(a.prises || []), ...(b.prises || [])].filter((p) => !annulee || p.etape !== "calibration"));
     return Object.assign({}, a, b, { etapes: [...etapes.values()], termine: !!(a.termine || b.termine) }, prises.length ? { prises } : {}, fin ? { fin } : {});
   }
   // Toutes les prises dans l'ordre, sans doublon, avec leur numéro de tentative. La dernière de chaque étape est la prise gardée.
