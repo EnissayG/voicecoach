@@ -1,4 +1,4 @@
-Images .webp : Fluent Emoji (3D), https://github.com/microsoft/fluentui-emoji
+micro.webp : Fluent Emoji (3D), https://github.com/microsoft/fluentui-emoji
 
     MIT License
 

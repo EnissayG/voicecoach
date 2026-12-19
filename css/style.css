@@ -2,12 +2,12 @@
 @font-face{font-family:Inter;font-style:normal;font-weight:400 600;font-display:swap;src:url(../fonts/inter-latin.woff2) format("woff2")}
 @font-face{font-family:"Space Grotesk";font-style:normal;font-weight:500 600;font-display:swap;src:url(../fonts/space-grotesk-latin.woff2) format("woff2")}
 :root{color-scheme:light dark;
---bg:light-dark(#cdeefb,#04202c);--ink:light-dark(#0a2430,#e6f5f9);--mute:light-dark(#3b5866,#a3c2cc);
---line:light-dark(#bcd9e4,#1d4757);--mist:light-dark(#dff5e6,#0c3a34);--green:light-dark(#0d8246,#3ad07e);
---green-ink:light-dark(#ffffff,#03170c);--card:light-dark(rgb(255 255 255/.88),rgb(6 38 51/.88));--band:light-dark(#eaf6fb,#0a3040);--champ:light-dark(#ffffff,#072a38);
+--bg:light-dark(#d3f7f1,#04242a);--ink:light-dark(#0a2430,#e6f5f9);--mute:light-dark(#3b5866,#a3c2cc);
+--line:light-dark(#b5ded9,#1d4f55);--mist:light-dark(#d9f6ea,#0c3f3a);--green:light-dark(#0a7d66,#4fdcb8);
+--green-ink:light-dark(#ffffff,#03170c);--card:light-dark(rgb(250 255 254/.94),rgb(5 42 50/.94));--band:light-dark(#e6f8f5,#0a353e);--champ:light-dark(#ffffff,#072a38);
 --ok:#0aac23;--warn:#e9a20b;--bad:#dc3c3d;--dot:light-dark(#2f5fb3,#8fc4ff);--grid:light-dark(#d9eaf1,#164152);
---verre:light-dark(rgb(255 255 255/.95),rgb(160 225 245/.28));--ombre:light-dark(rgb(10 70 100/.22),rgb(0 0 0/.45));
---ciel1:light-dark(#3fb0ea,#021019);--ciel2:light-dark(#a8e2f9,#053447);--ciel3:light-dark(#eefbff,#0a5a62)}
+--verre:light-dark(rgb(255 255 255/.95),rgb(160 225 245/.28));--ombre:light-dark(rgb(0 95 105/.2),rgb(0 0 0/.45));
+--ciel1:light-dark(#79d9e6,#02141a);--ciel2:light-dark(#b4f0ea,#053c46);--ciel3:light-dark(#eafff6,#0b6265)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -198,19 +198,24 @@ main{padding-bottom:0}
 .mur{position:relative;height:clamp(230px,26vw,330px);margin-top:10px;overflow-x:clip}
 .top .wrap>div:first-child,.lanceur .wrap>div:first-child{flex:1 1 300px}
 @media(max-width:760px){.band{padding-block:30px}}
+/* Bulles et ondes qui suivent la souris, derrière les panneaux */
+.eau{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+.eau i{position:absolute;translate:-50% -50%;border-radius:50%}
+.goutte{border:1px solid rgb(255 255 255/.9);background:radial-gradient(circle at 32% 28%,#fff 0 9%,transparent 22%),radial-gradient(circle,transparent 45%,rgb(255 255 255/.55));animation:goutte 1.8s ease-out forwards}
+.onde{border:3px solid rgb(255 255 255/.9);box-shadow:inset 0 0 24px rgb(255 255 255/.6);animation:onde .9s ease-out forwards}
+@keyframes goutte{from{opacity:.9;transform:scale(.4)}to{opacity:0;transform:translate(var(--derive),-130px) scale(1.15)}}
+@keyframes onde{from{opacity:1;transform:scale(.05)}to{opacity:0;transform:scale(1)}}
 .studio,.calib,.banniere,.score{background:none}
-.card,.drop,.band>.wrap:not(.grid),#resultat .wrap.grid{background:var(--card);border:1px solid var(--verre);border-radius:20px;box-shadow:0 8px 24px var(--ombre),inset 0 1px 0 var(--verre);backdrop-filter:blur(10px) saturate(1.3);-webkit-backdrop-filter:blur(10px) saturate(1.3)}
+.card,.drop,.band>.wrap:not(.grid),#resultat .wrap.grid{background:var(--card);border:1px solid var(--verre);border-radius:20px;box-shadow:0 8px 24px var(--ombre),inset 0 1px 0 var(--verre)}
 .band>.wrap:not(.card),#resultat .wrap.grid{padding:clamp(18px,2.6vw,28px)}
 .studio>.wrap.grid{padding:0}
 .drop{border:2px dashed var(--line)}
-/* Pas de flou là où l'on enregistre : l'analyse en direct garde tout le processeur. */
-.calib .card,.drop{backdrop-filter:none;-webkit-backdrop-filter:none;background:light-dark(rgb(247 253 255/.95),rgb(6 38 51/.95))}
-.score>.wrap:not(.grid){background:linear-gradient(180deg,rgb(255 255 255/.22),rgb(255 255 255/.04) 48%,transparent 50%),linear-gradient(#12804a,#076232);color:#fff;border-color:rgb(255 255 255/.5)}
+.score>.wrap:not(.grid){background:linear-gradient(180deg,rgb(255 255 255/.22),rgb(255 255 255/.04) 48%,transparent 50%),linear-gradient(#0c8577,#07615f);color:#fff;border-color:rgb(255 255 255/.5)}
 select,textarea,.ref input{background:var(--champ)}
 .accroche{font:600 clamp(22px,3vw,32px)/1.2 "Space Grotesk",Inter,sans-serif;letter-spacing:-.01em;max-width:22ch;text-wrap:balance}
 /* Boutons brillants : reflet sur la moitié du haut */
 button:not(.discret,.rec),.btn{border-color:light-dark(#a9cddb,#2b6174);background:linear-gradient(180deg,light-dark(#fff,rgb(255 255 255/.22)),light-dark(#f3fbfe,rgb(255 255 255/.1)) 49%,light-dark(#dcf0f8,transparent) 51%,light-dark(#eefaff,rgb(255 255 255/.08))),var(--champ);box-shadow:0 1px 3px var(--ombre),inset 0 1px 0 var(--verre)}
-button.main:not(.discret){color:#fff;border-color:#06552b;background:linear-gradient(180deg,rgb(255 255 255/.22),rgb(255 255 255/.04) 49%,transparent 51%,rgb(255 255 255/.08)),linear-gradient(#107a43,#086a37);box-shadow:0 2px 6px var(--ombre),inset 0 1px 0 rgb(255 255 255/.55)}
+button.main:not(.discret){color:#fff;border-color:#065a55;background:linear-gradient(180deg,rgb(255 255 255/.22),rgb(255 255 255/.04) 49%,transparent 51%,rgb(255 255 255/.08)),linear-gradient(#0b7d70,#076a62);box-shadow:0 2px 6px var(--ombre),inset 0 1px 0 rgb(255 255 255/.55)}
 button:not(.discret,[disabled]):hover,.btn:hover{filter:brightness(1.05)}
 button:not([disabled]):active{translate:0 1px}
 .rec{background:radial-gradient(circle at 50% 18%,rgb(255 255 255/.65),transparent 46%),linear-gradient(#ee5a52,#bb1f27);box-shadow:0 0 0 8px light-dark(rgb(220 60 61/.16),rgb(220 60 61/.3)),0 6px 14px var(--ombre),inset 0 1px 0 rgb(255 255 255/.7)}

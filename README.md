@@ -32,7 +32,8 @@ js/routine.js         routine du jour et progression (calculs purs + interface)
 js/config.js          URL et clé publique du projet Supabase
 js/synchro.js         envoi et réception avec Supabase
 js/compte.js          connexion, photo, nom et mot de passe
-js/decor.js           épingles Pinterest posées au hasard autour des panneaux (chargées depuis i.pinimg.com)
+js/decor.js           images qui flottent autour des panneaux et réagissent à la souris
+img/deco/             images du décor, CC0 ou domaine public (voir SOURCES.txt)
 img/                  paysage, et micro du logo (Fluent Emoji de Microsoft, licence MIT)
 supabase/schema.sql   tables, règles RLS et droits
 supabase/comptes.sql  table du profil affiché (nom et photo)
