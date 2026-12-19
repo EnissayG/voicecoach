@@ -32,8 +32,8 @@ js/routine.js         routine du jour et progression (calculs purs + interface)
 js/config.js          URL et clé publique du projet Supabase
 js/synchro.js         envoi et réception avec Supabase
 js/compte.js          connexion, photo, nom et mot de passe
-js/decor.js           images posées au hasard derrière les panneaux
-img/                  paysage et images Fluent Emoji de Microsoft (licence MIT)
+js/decor.js           épingles Pinterest posées au hasard autour des panneaux (chargées depuis i.pinimg.com)
+img/                  paysage, et micro du logo (Fluent Emoji de Microsoft, licence MIT)
 supabase/schema.sql   tables, règles RLS et droits
 supabase/comptes.sql  table du profil affiché (nom et photo)
 vendor/supabase.js    supabase-js 2.120.1, hébergé avec le site (licence MIT)
