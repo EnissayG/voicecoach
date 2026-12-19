@@ -27,6 +27,7 @@ js/theme.js           mode clair ou sombre (bouton de la barre)
 js/analyse.js         moteur d'analyse (YIN, fins de phrases, débit, tics, indice) ; sans DOM
 js/donnees.js         stockage local, file d'envoi, conversions vers les tables Supabase
 js/commun.js          enregistrement au micro, décodage, widget de prise
+js/intro.js           intro avec la mascotte, une fois par visite
 js/graphique.js       graphique d'une prise (volume, hauteur, fins de phrases), pour le studio et la routine
 js/app.js             studio, historique, rapport ; intégration à Claude
 js/calibration.js     calibration guidée (calculs purs + interface)
@@ -36,7 +37,7 @@ js/config.js          URL et clé publique du projet Supabase
 js/synchro.js         envoi et réception avec Supabase
 js/compte.js          connexion, photo, nom et mot de passe
 js/decor.js           bulles qui montent derrière les panneaux et réagissent à la souris ; un clic les éclate (images chargées depuis i.pinimg.com)
-img/                  paysage, et micro du logo (Fluent Emoji de Microsoft, licence MIT)
+img/                  paysage, mascotte et icônes du site
 supabase/schema.sql   tables, règles RLS et droits
 supabase/comptes.sql  table du profil affiché (nom et photo)
 vendor/supabase.js    supabase-js 2.120.1, hébergé avec le site (licence MIT)

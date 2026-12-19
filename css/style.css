@@ -259,3 +259,35 @@ dialog form>button.discret{margin-top:0}
 .identite p{overflow-wrap:anywhere;margin-bottom:8px}
 .grand-avatar{width:84px;height:84px;font-size:34px}
 @media(max-width:400px){.barre .nom{max-width:7em}}
+
+/* Intro : mascotte et fond qui défile (js/intro.js) */
+.intro{position:fixed;inset:-24px 0;z-index:100;overflow:hidden;cursor:pointer;user-select:none;background:light-dark(#8fe0e0,#05343c);--biais:-9deg}
+.intro *{pointer-events:none}
+.i-fond{position:absolute;inset:-40% -70vmax;rotate:var(--biais);background:repeating-linear-gradient(115deg,light-dark(#a9ebe6,#07414a) 0 70px,light-dark(#7bd6dc,#04303a) 70px 140px);background-size:308.9px 100%}
+.i-bande{position:absolute;left:-20%;right:-20%;top:50%;height:min(46vh,62vw);margin-top:calc(min(46vh,62vw)/-2);rotate:var(--biais);overflow:hidden;display:flex;align-items:center;
+background:linear-gradient(180deg,#2f6cf0,#0a2fa8);border-block:8px solid #fff;scale:1 0}
+.i-bande div{display:flex;flex:none;font:600 min(34vh,44vw)/1 "Space Grotesk",Inter,sans-serif;letter-spacing:-.04em;color:rgb(255 255 255/.16);white-space:nowrap}
+.i-bande span{padding-right:.35em}
+.i-bande.b2{top:calc(50% + min(31vh,42vw));height:min(8vh,11vw);margin-top:0;background:#a6e85a;border:0}
+.i-bande.b2 div{font-size:min(5vh,7vw);letter-spacing:.06em;color:#0a2fa8}
+.i-vitesse{position:absolute;inset:-20%;rotate:var(--biais);opacity:0;background:
+linear-gradient(90deg,transparent,#fff) 0 22%/46vw 4px repeat-x,linear-gradient(90deg,transparent,#fff) 30vw 36%/70vw 2px repeat-x,
+linear-gradient(90deg,transparent,#fff) 12vw 63%/58vw 3px repeat-x,linear-gradient(90deg,transparent,#fff) 44vw 79%/82vw 5px repeat-x}
+.intro img{position:absolute;left:50%;top:50%;width:min(78vw,66vh,560px);height:auto;translate:-50% -52%;transform:translateX(-130vw);filter:drop-shadow(0 18px 22px rgb(3 24 90/.35))}
+.intro.go{animation:i-sortie 1.9s linear forwards}
+.go .i-fond{animation:i-defile .9s linear infinite}
+.go .i-bande{animation:i-bande 1.9s linear forwards}
+.go .i-bande div{animation:i-texte 1.9s linear forwards}
+.go .i-bande.b2 div{animation-direction:reverse}
+.go .i-vitesse{animation:i-vitesse 1.9s linear forwards}
+.go img{animation:i-mascotte 1.9s forwards}
+@keyframes i-mascotte{
+0%{transform:translateX(-130vw) rotate(-14deg) scale(1.15,.9);animation-timing-function:cubic-bezier(.1,.75,.25,1)}
+24%{transform:translateX(-3vw) rotate(2deg) scale(1);animation-timing-function:linear}
+70%{transform:translateX(3vw) rotate(-1deg) scale(1.05);animation-timing-function:cubic-bezier(.7,0,.9,.4)}
+88%,100%{transform:translateX(130vw) rotate(10deg) scale(1.2,.88)}}
+@keyframes i-bande{0%{scale:1 0;animation-timing-function:cubic-bezier(.1,.8,.2,1)}16%,76%{scale:1 1;animation-timing-function:cubic-bezier(.7,0,.9,.4)}90%,100%{scale:1 0}}
+@keyframes i-texte{0%{transform:translateX(0);animation-timing-function:cubic-bezier(.1,.75,.25,1)}24%{transform:translateX(-14%);animation-timing-function:linear}70%{transform:translateX(-19%);animation-timing-function:cubic-bezier(.7,0,.9,.4)}100%{transform:translateX(-40%)}}
+@keyframes i-vitesse{0%{opacity:.9;background-position:0 22%,30vw 36%,12vw 63%,44vw 79%;animation-timing-function:cubic-bezier(.1,.75,.25,1)}24%{opacity:.25}70%{opacity:.25;background-position:138vw 22%,170vw 36%,186vw 63%,208vw 79%;animation-timing-function:cubic-bezier(.7,0,.9,.4)}90%,100%{opacity:.9;background-position:322vw 22%,380vw 36%,360vw 63%,454vw 79%}}
+@keyframes i-defile{to{transform:translateX(-308.9px)}}
+@keyframes i-sortie{0%,78%{clip-path:polygon(0 0,130% 0,100% 100%,-30% 100%);animation-timing-function:cubic-bezier(.6,0,.4,1)}100%{clip-path:polygon(130% 0,130% 0,100% 100%,100% 100%)}}
