@@ -25,28 +25,30 @@ async function traiter(blob, nom) {
   dire("Analyse en cours…");
   try {
     const { canaux, sr } = await decoder(blob);
+    await new Promise((r) => setTimeout(r, 30));
+    const res = mesurer(canaux, sr); // en cas d'erreur, le résultat affiché et son audio restent ensemble
     etat.canaux = canaux; etat.sr = sr; etat.nom = nom;
     if (etat.url) URL.revokeObjectURL(etat.url);
     etat.url = URL.createObjectURL(blob);
     $("#lecteur").src = etat.url;
-    await new Promise((r) => setTimeout(r, 30));
-    analyser(true);
+    montrer(res, true);
   } catch (e) {
     dire(e && e.message && !/decode/i.test(e.message) ? e.message : "Impossible de lire ce fichier. Essaie un wav, m4a ou mp3.");
   }
 }
 
+const mesurer = (canaux, sr) => analyserSignal(canaux, sr, { refHz: etat.refHz || undefined, refArt: etat.refArt || undefined, texte: $("#texte").value });
+function montrer(res, sauver) {
+  etat.res = res;
+  const d = new Date();
+  etat.rapport = rapportTexte(res, { nom: etat.nom, date: d.toLocaleString("fr-CA", { dateStyle: "medium", timeStyle: "short" }) });
+  afficher(res);
+  dire("");
+  $("#reanalyse").hidden = false;
+  if (sauver) { sauverAnalyse(res, d); document.dispatchEvent(new CustomEvent("cv:analyse")); }
+}
 function analyser(sauver) {
-  try {
-    const res = analyserSignal(etat.canaux, etat.sr, { refHz: etat.refHz || undefined, refArt: etat.refArt || undefined, texte: $("#texte").value });
-    etat.res = res;
-    const d = new Date();
-    etat.rapport = rapportTexte(res, { nom: etat.nom, date: d.toLocaleString("fr-CA", { dateStyle: "medium", timeStyle: "short" }) });
-    afficher(res);
-    dire("");
-    $("#reanalyse").hidden = false;
-    if (sauver) { sauverAnalyse(res, d); document.dispatchEvent(new CustomEvent("cv:analyse")); }
-  } catch (e) { dire(e.message || "Analyse impossible."); }
+  try { montrer(mesurer(etat.canaux, etat.sr), sauver); } catch (e) { dire(e.message || "Analyse impossible."); }
 }
 
 // ---------- Affichage ----------
