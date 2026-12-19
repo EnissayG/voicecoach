@@ -352,8 +352,10 @@ body.plein :is(.page,.menu,#ouvrirCompte){display:none}
 .profil{align-items:start}.profil .refbox{margin-top:16px;justify-items:start}
 .band>.wrap.profil{padding:0}
 @media(max-width:760px){
-main{padding-bottom:84px}
-body.plein main{padding-bottom:16px}
+main{padding-bottom:132px}
+body.plein main{padding-bottom:72px}
+/* Badge ajouté par Netlify : au-dessus du menu et des boutons du bas, sinon il bloque « Progrès » et « Étape suivante » */
+#nl-badge-frame{bottom:calc(68px + env(safe-area-inset-bottom,0px))!important}
 .menu{top:auto;bottom:0;left:0;right:0;translate:none;height:auto;gap:0;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));background:light-dark(rgb(250 255 255/.97),rgb(4 40 50/.97));border-top:1px solid var(--line);box-shadow:0 -4px 16px var(--ombre)}
 .menu a{flex:1;flex-direction:column;justify-content:center;gap:2px;min-height:52px;padding:4px;border-radius:14px;font-size:13px}
 .lanceur>.wrap{position:relative;grid-template-columns:minmax(0,1fr)}
