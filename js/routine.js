@@ -2,7 +2,6 @@
 // Partie 1 : calculs purs (aucun DOM), testables sous Node : tests/test-routine.js.
 // Partie 2 : parcours guidé dans la page.
 const RoutineCalc = ((M) => {
-  const CLE = "coach-voix-routines-v1";
   const CATEGORIES = ["dire-non", "limite", "prix", "assumer", "opinion", "demander", "relation", "premier-date", "recadrer"];
   const NOMS_CAT = {
     "dire-non": "Dire non", limite: "Poser une limite", prix: "Défendre son prix", assumer: "Assumer",
@@ -208,26 +207,20 @@ const RoutineCalc = ((M) => {
     return CATEGORIES.filter((c) => out[c]).map((c) => ({ categorie: c, nom: NOMS_CAT[c], ...out[c], taux: out[c].descend / out[c].total }));
   }
 
-  return { CLE, CATEGORIES, NOMS_CAT, SEUILS, jourCle, numJour, niveaux, choisirDuJour, criteres, reussie, resumePrise, evaluerEchelle, bilan, texteBilan, serie, parSeance, finsParCategorie, nbPhrasesEcrites };
+  return { CATEGORIES, NOMS_CAT, SEUILS, jourCle, numJour, niveaux, choisirDuJour, criteres, reussie, resumePrise, evaluerEchelle, bilan, texteBilan, serie, parSeance, finsParCategorie, nbPhrasesEcrites };
 })(typeof module !== "undefined" && typeof require !== "undefined" ? require("./analyse.js") : { FL, fr, EXERCICES });
 
 if (typeof module !== "undefined") module.exports = RoutineCalc;
 
 // ======================= Parcours guidé =======================
 const Routine = typeof document === "undefined" ? null : (() => {
-  const { $, esc, ICONES, Profil, creerPrise, criteresHtml } = CV;
+  const { $, esc, ICONES, creerPrise, criteresHtml } = CV, { Profil, Seances } = Donnees;
   const R = RoutineCalc;
   const s = { donnees: null, cle: null, choix: null, etapes: [], i: 0, session: null, widgets: [], urls: [], echelle: {} };
 
   // ---------- Stockage ----------
-  const lireSessions = () => { const v = CV.lire(R.CLE, []); return Array.isArray(v) ? v.filter((x) => x && typeof x === "object" && x.date) : []; };
-  function sauverSession() {
-    const l = lireSessions().filter((x) => x.id !== s.session.id);
-    l.push(s.session);
-    l.sort((a, b) => (a.debut || 0) - (b.debut || 0));
-    CV.ecrire(R.CLE, l.slice(-200));
-    document.dispatchEvent(new CustomEvent("cv:routine"));
-  }
+  const lireSessions = Seances.lire;
+  const sauverSession = () => Seances.ecrire(s.session);
   function noterEtape(cle, resume) {
     const et = s.session.etapes.filter((x) => x.cle !== cle);
     et.push(Object.assign({ cle }, resume));
@@ -355,7 +348,9 @@ const Routine = typeof document === "undefined" ? null : (() => {
         const texte = texteFn();
         const res = analyser(canaux, sr, texte);
         out.innerHTML = condense(res, blob);
-        noterEtape(et.cle, R.resumePrise(res, Object.assign({ type: et.type, texte: texte.slice(0, 200) }, extra)));
+        const r = R.resumePrise(res, Object.assign({ type: et.type, texte: texte.slice(0, 200) }, extra));
+        noterEtape(et.cle, r);
+        Seances.noterPrise(s.session, et.cle, r, texte);
         marquerFait();
       },
     }));
@@ -402,6 +397,7 @@ const Routine = typeof document === "undefined" ? null : (() => {
         surAudio: ({ canaux, sr, blob }) => {
           const res = analyser(canaux, sr, et.phrase.phrase);
           res3[k] = R.resumePrise(res, { variante: k });
+          Seances.noterPrise(s.session, `${et.cle}-${k}`, res3[k], et.phrase.phrase);
           sortie.innerHTML = k === "affirmee" ? condense(res, blob).replace(/<p class="verdict-etape">[\s\S]*<\/p>/, "") : "";
           majTableau();
         },
@@ -514,7 +510,7 @@ const Routine = typeof document === "undefined" ? null : (() => {
     $("#lancerRoutine").addEventListener("click", demarrer);
     majLanceur();
     rendreProgression();
-    document.addEventListener("cv:routine", rendreProgression);
+    document.addEventListener("cv:routine", () => { rendreProgression(); majLanceur(); });
   }
   return { init, demarrer, lireSessions };
 })();

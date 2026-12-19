@@ -2,7 +2,7 @@
 
 Une app web statique pour pratiquer l'affirmation de soi à l'oral. Tu dis une phrase, l'app analyse ta voix **dans le navigateur** et te donne un indice d'assurance sur 100 : fins de phrases (↘ / → / ↗), hauteur par rapport à ta voix posée, débit, pauses, volume du dernier mot et tics de langage.
 
-Le son ne quitte jamais l'appareil. Il n'y a ni backend, ni clé d'API, ni appel externe (les polices sont hébergées avec le site), ni étape de build : le site est déployé tel quel sur Netlify à partir de GitHub.
+Le son ne quitte jamais l'appareil. Il n'y a ni serveur à gérer ni étape de build : le site est déployé tel quel sur Netlify à partir de GitHub. Sans connexion, tout reste dans le navigateur. Avec un compte, les mesures et le texte des phrases sont synchronisés avec Supabase.
 
 ## Ce que fait l'app
 
@@ -24,10 +24,16 @@ Les phrases du jour restent les mêmes toute la journée : elles sont tirées au
 index.html            structure de la page
 css/style.css         style (clair et sombre)
 js/analyse.js         moteur d'analyse (YIN, fins de phrases, débit, tics, indice) ; sans DOM
-js/commun.js          stockage, profil de voix, enregistrement au micro, widget de prise
+js/donnees.js         stockage local, file d'envoi, conversions vers les tables Supabase
+js/commun.js          enregistrement au micro, décodage, widget de prise
 js/app.js             studio, graphique, historique, rapport ; intégration à Claude
 js/calibration.js     calibration guidée (calculs purs + interface)
 js/routine.js         routine du jour et progression (calculs purs + interface)
+js/config.js          URL et clé publique du projet Supabase
+js/synchro.js         envoi et réception avec Supabase
+js/compte.js          connexion par lien magique
+supabase/schema.sql   tables, règles RLS et droits
+vendor/supabase.js    supabase-js 2.120.1, hébergé avec le site (licence MIT)
 data/phrases.json     banque de phrases
 data/scenarios.json   scénarios en quatre répliques
 fonts/                polices Inter et Space Grotesk (licence OFL), hébergées avec le site
@@ -42,6 +48,26 @@ Données gardées dans le `localStorage` du navigateur :
 | `coach-voix-calibrations-v1` | historique des calibrations |
 | `coach-voix-routines-v1` | séances : date, étapes, indices, critères réussis |
 | `coach-voix-v1` | historique des analyses du studio |
+| `coach-voix-envoi-v1` | changements qui attendent d'être envoyés à Supabase |
+| `coach-voix-sync-v1` | compte lié à cet appareil et date de la dernière réception |
+
+## Compte et synchronisation
+
+- L'app écrit toujours d'abord dans le `localStorage`. Une fois connectée, elle envoie ce qui attend et reçoit le reste : à l'ouverture, après chaque prise, au retour sur l'onglet et au retour du réseau.
+- À la première connexion, les données déjà présentes sont importées. Leurs identifiants viennent de leur date : pas de doublons.
+- En cas de conflit, la version la plus récente gagne. Une séance faite sur deux appareils est fusionnée étape par étape.
+- Jamais envoyés : le son et le nom des fichiers importés.
+- Les règles RLS limitent chaque compte à ses propres lignes. La clé de `js/config.js` est publique ; une clé `service_role` ou `sb_secret_…` ne doit jamais être dans ce dépôt.
+- Hors ligne, l'app marche si la page est déjà ouverte.
+
+Mise en place dans Supabase :
+
+1. **SQL Editor** : coller `supabase/schema.sql`, puis **Run**.
+2. **Authentication > Users** : créer le compte.
+3. Facultatif : dans **Authentication > Sign In / Providers**, désactiver « Allow new users to sign up ». L'app elle-même ne crée pas de compte : elle connecte seulement ceux qui existent.
+4. **Authentication > URL Configuration** : mettre l'adresse Netlify dans **Site URL**, et l'ajouter aux **Redirect URLs** avec `http://localhost:8000/`.
+
+Le courriel intégré de Supabase envoie 2 messages par heure au maximum, seulement aux membres de l'organisation. Un projet gratuit est mis en pause après une semaine sans activité : les données restent sur l'appareil et partent quand le projet est relancé.
 
 Quand la page tourne dans Claude, `js/app.js` utilise aussi `window.claude` : synchronisation de l'historique, coaching, lecture à voix haute et dictée. Ailleurs, ce code ne fait rien.
 
@@ -63,6 +89,8 @@ Ouvre ensuite <http://localhost:8000>.
 node tests/valider-donnees.js    # champs, longueurs, mots interdits dans les phrases et les scénarios
 node tests/test-calibration.js   # référence à ±2 Hz sur des voix synthétiques, contrôles de qualité, sirène
 node tests/test-routine.js       # choix du jour, niveaux, critères, bilan, progression
+node tests/test-analyse.js       # détection des tics dans le texte
+node tests/test-donnees.js       # import, fusion des séances, changement de compte
 ```
 
 `tests/synth.js` génère des voix synthétiques à hauteur connue (signal harmonique avec enveloppe syllabique), une sirène et des notes tenues. Il peut aussi écrire des fichiers WAV pour tester l'import dans le navigateur.
