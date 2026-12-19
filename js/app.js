@@ -187,6 +187,11 @@ $("#refHz").addEventListener("input", () => {
   clearTimeout(attente);
   attente = setTimeout(() => Profil.corriger({ refHz: Math.round(v) }), 700);
 });
+// Valeur hors limites : le navigateur l'indique à côté du champ. Champ vidé : on remet la valeur en cours.
+$("#refHz").addEventListener("change", (e) => {
+  if (e.target.value === "" && !e.target.validity.badInput) e.target.value = etat.refHz || "";
+  else e.target.reportValidity();
+});
 $("#calibrer").addEventListener("click", () => {
   if (!etat.res) return;
   const refHz = Math.round(etat.res.hauteur.medianeHz);
