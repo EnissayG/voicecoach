@@ -6,7 +6,7 @@ const $ = (s) => document.querySelector(s);
 const use = (n) => (window.claude && window.claude.use ? window.claude.use(n).then((x) => x, () => null) : Promise.resolve(null));
 const { esc, ICONES, decoder, Profil } = CV;
 const CALIB = "Ce matin, je me suis levé un peu plus tôt que d'habitude. J'ai pris le temps de boire mon café près de la fenêtre. Dehors, il faisait froid, mais le ciel était clair. Montréal en décembre, c'est souvent gris, alors une journée comme ça, ça fait du bien. Après, j'ai fait un peu de ménage, j'ai écouté de la musique, et j'ai pensé à ce que je voulais faire cette semaine. Rien de spécial, juste une journée calme.";
-const etat = { refHz: null, refArt: null, histo: [], res: null, canaux: null, sr: 0, nom: "", url: null, rapport: "" };
+const etat = { refHz: null, refArt: null, histo: [], res: null, canaux: null, sr: 0, nom: "", url: null, date: null, rapport: "" };
 const LS = "coach-voix-v1";
 const lsLire = () => { try { return JSON.parse(localStorage.getItem(LS)) || {}; } catch (e) { return {}; } };
 // Fusionne avec ce qui est déjà enregistré : un autre onglet a pu ajouter des analyses entre-temps.
@@ -27,7 +27,7 @@ async function traiter(blob, nom) {
     const { canaux, sr } = await decoder(blob);
     await new Promise((r) => setTimeout(r, 30));
     const res = mesurer(canaux, sr); // en cas d'erreur, le résultat affiché et son audio restent ensemble
-    etat.canaux = canaux; etat.sr = sr; etat.nom = nom;
+    etat.canaux = canaux; etat.sr = sr; etat.nom = nom; etat.date = new Date();
     if (etat.url) URL.revokeObjectURL(etat.url);
     etat.url = URL.createObjectURL(blob);
     $("#lecteur").src = etat.url;
@@ -40,7 +40,7 @@ async function traiter(blob, nom) {
 const mesurer = (canaux, sr) => analyserSignal(canaux, sr, { refHz: etat.refHz || undefined, refArt: etat.refArt || undefined, texte: $("#texte").value });
 function montrer(res, sauver) {
   etat.res = res;
-  const d = new Date();
+  const d = etat.date; // date de la prise : une réanalyse remplace la même ligne de l'historique
   etat.rapport = rapportTexte(res, { nom: etat.nom, date: d.toLocaleString("fr-CA", { dateStyle: "medium", timeStyle: "short" }) });
   afficher(res);
   dire("");
@@ -147,8 +147,9 @@ function resumeHisto(res, d) {
 }
 async function sauverAnalyse(res, d) {
   const h = resumeHisto(res, d);
-  if (col) { try { await col.doc("a" + h.ts).set(h); } catch (e) { etat.histo.unshift(h); rendreHisto(); } }
-  else { etat.histo.unshift(h); lsEcrire(); rendreHisto(); }
+  const ajouter = () => { etat.histo = [h, ...etat.histo.filter((x) => x.ts !== h.ts)]; };
+  if (col) { try { await col.doc("a" + h.ts).set(h); } catch (e) { ajouter(); rendreHisto(); } }
+  else { ajouter(); lsEcrire(); rendreHisto(); }
 }
 function rendreHisto() {
   const l = etat.histo.slice().sort((a, b) => b.ts - a.ts).slice(0, 25);
@@ -195,7 +196,7 @@ $("#calibrer").addEventListener("click", () => {
 
 // ---------- Entrées ----------
 $("#preset").addEventListener("change", (e) => { const v = e.target.value; if (v) $("#texte").value = v === "calib" ? CALIB : v; });
-$("#reanalyse").addEventListener("click", () => { if (etat.canaux) analyser(false); });
+$("#reanalyse").addEventListener("click", () => { if (etat.canaux) analyser(true); });
 $("#fichier").addEventListener("change", (e) => { const f = e.target.files[0]; if (f) traiter(f, f.name); e.target.value = ""; });
 const drop = $("#drop");
 drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("over"); });
