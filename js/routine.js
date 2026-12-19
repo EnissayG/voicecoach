@@ -216,7 +216,7 @@ if (typeof module !== "undefined") module.exports = RoutineCalc;
 const Routine = typeof document === "undefined" ? null : (() => {
   const { $, esc, ICONES, creerPrise, criteresHtml } = CV, { Profil, Seances } = Donnees;
   const R = RoutineCalc;
-  const s = { donnees: null, cle: null, choix: null, etapes: [], i: 0, session: null, widgets: [], urls: [], echelle: {} };
+  const s = { donnees: null, cle: null, choix: null, etapes: [], i: 0, session: null, widgets: [], urls: [], echelle: {}, sons: {}, enAttente: null };
 
   // ---------- Stockage ----------
   const lireSessions = Seances.lire;
@@ -228,6 +228,33 @@ const Routine = typeof document === "undefined" ? null : (() => {
     sauverSession();
     document.dispatchEvent(new CustomEvent("cv:analyse"));
   }
+  // Détail d'une prise, pour le bilan détaillé. Les étapes s'en servent avant noterEtape, qui enregistre la séance.
+  function noterDetail(res, meta, ts) {
+    const p = Profil.lire();
+    if (p) s.session.voix = { refHz: p.refHz, p10Hz: p.p10Hz, p90Hz: p.p90Hz, date: p.date, corrigeLe: p.corrigeLe };
+    Seances.noterDetail(s.session, BilanDetail.detailPrise(res, meta, ts));
+  }
+  // Calibration faite juste avant la séance ou pendant : gardée avec elle, sauf si elle est annulée ensuite.
+  function noterCalibration(p, ancienHz) {
+    if (!p || !s.session) return;
+    s.session.calibration = { id: p.id || p.date, date: p.date, refHz: p.refHz, ancienHz, graveHz: p.graveHz, aiguHz: p.aiguHz, etendueSt: p.etendueSt, positionPct: p.positionPct };
+    s.session.voix = { refHz: p.refHz, p10Hz: p.p10Hz, p90Hz: p.p90Hz, date: p.date };
+    s.session.prises = (s.session.prises || []).filter((x) => x.etape !== "calibration");
+    Seances.noterDetail(s.session, ...(p.prises || []).map((x, k) => ({ cle: "calibration-" + x.type, etape: "calibration", consigne: x.type, ts: Date.parse(p.date) + k, mesures: { hz: x.medianeHz } })));
+  }
+  function surProfil(p) {
+    if (!s.session || $("#routine").hidden) return;
+    const avant = s.profil, c = s.session.calibration;
+    s.profil = p;
+    if (p && p.source && p.date !== (avant && avant.date) && Date.parse(p.date) > s.session.debut) noterCalibration(p, c && c.id === p.id ? c.ancienHz : avant ? avant.refHz : null);
+    else if (c && (!p || p.date < c.date)) { // « Revenir à l'ancienne valeur »
+      s.session.calibration = null; // null, pas effacé : la fusion avec la version enregistrée doit la retirer aussi
+      s.session.voix = p ? { refHz: p.refHz, p10Hz: p.p10Hz, p90Hz: p.p90Hz, date: p.date, corrigeLe: p.corrigeLe } : null;
+      s.session.prises = (s.session.prises || []).filter((x) => x.etape !== "calibration");
+    } else return;
+    if (s.session.etapes.length) sauverSession();
+  }
+  const priseGardee = (cle) => ((s.session && s.session.prises) || []).find((p) => p.cle === cle && p.gardee);
   const etapeNotee = (cle) => s.session && s.session.etapes.find((x) => x.cle === cle);
 
   async function chargerDonnees() {
@@ -250,9 +277,9 @@ const Routine = typeof document === "undefined" ? null : (() => {
     return e;
   }
 
-  async function demarrer() {
+  async function demarrer(calibree) {
     if (!Calibration.estCalibre()) {
-      Calibration.ouvrir({ apres: () => demarrer(), raison: "Avant ta première routine, mesurons ta voix posée : la routine s'en sert pour noter ta hauteur. Compte environ 4 minutes." });
+      Calibration.ouvrir({ apres: () => demarrer(true), raison: "Avant ta première routine, mesurons ta voix posée : la routine s'en sert pour noter ta hauteur. Compte environ 4 minutes." });
       return;
     }
     const b = $("#lancerRoutine");
@@ -268,12 +295,16 @@ const Routine = typeof document === "undefined" ? null : (() => {
     s.session = sessions.find((x) => x.date === s.cle && !x.termine) || { id: Date.now(), date: s.cle, debut: Date.now(), termine: false, etapes: [] };
     const faites = new Set(s.session.etapes.map((x) => x.cle));
     s.i = Math.max(0, s.etapes.findIndex((x) => !faites.has(x.cle)));
-    s.echelle = {};
+    s.profil = Profil.lire();
+    if (calibree === true) noterCalibration(s.profil, null);
+    s.echelle = {}; s.sons = {}; s.enAttente = null;
     $("#routine").hidden = false;
     rendre();
     $("#routine").scrollIntoView({ behavior: "smooth", block: "start" });
   }
   function fermer() {
+    finirAttente();
+    s.sons = {}; // le son ne reste en mémoire que pendant la routine
     s.widgets.forEach((w) => w.arreter());
     $("#routine").hidden = true;
     majLanceur();
@@ -281,10 +312,14 @@ const Routine = typeof document === "undefined" ? null : (() => {
   const aller = (i) => { s.i = Math.max(0, Math.min(s.etapes.length - 1, i)); rendre(); const h = $("#routineCorps h2"); h && h.focus(); };
 
   // ---------- Affichage ----------
+  // Texte tapé juste avant de changer d'étape : on l'analyse avant de quitter l'étape.
+  const finirAttente = () => { const f = s.enAttente; s.enAttente = null; if (f) f(); };
   function rendre() {
+    finirAttente();
     s.widgets.forEach((w) => w.arreter());
     s.widgets = [];
-    s.urls.forEach((u) => URL.revokeObjectURL(u));
+    const anciennes = s.urls; // libérées un peu plus tard : un lecteur tout juste créé peut encore s'en servir
+    setTimeout(() => anciennes.forEach((u) => URL.revokeObjectURL(u)), 2000);
     s.urls = [];
     const et = s.etapes[s.i], el = $("#routineCorps"), n = s.etapes.length;
     const fait = etapeNotee(et.cle);
@@ -340,21 +375,28 @@ const Routine = typeof document === "undefined" ? null : (() => {
       b.textContent = ouvert ? "Cacher la version faible" : "Voir la version faible";
     });
   }
-  function priseSimple(zone, et, texteFn, extra = {}) {
+  function priseSimple(zone, et, texteFn, extra, meta) {
     const hote = zone.querySelector(".hote-prise"), out = zone.querySelector(".res-prise");
     s.widgets.push(creerPrise(hote, {
       maxS: 30,
-      surAudio: ({ canaux, sr, blob }) => {
-        const texte = texteFn();
-        const res = analyser(canaux, sr, texte);
-        out.innerHTML = condense(res, blob);
-        const r = R.resumePrise(res, Object.assign({ type: et.type, texte: texte.slice(0, 200) }, extra));
-        noterEtape(et.cle, r);
-        Seances.noterPrise(s.session, et.cle, r, texte);
-        marquerFait();
-      },
+      surAudio: (son) => { traiter(son); if (!meta.source) s.sons[et.cle] = son; },
     }));
+    // ts : seulement pour réanalyser la même prise avec un autre texte (ce n'est pas une nouvelle tentative).
+    function traiter(son, ts) {
+      const texte = texteFn();
+      const res = analyser(son.canaux, son.sr, texte);
+      out.innerHTML = condense(res, son.blob);
+      const r = R.resumePrise(res, Object.assign({ type: et.type, texte: texte ? texte.slice(0, 200) : null }, extra, ts ? { ts } : {}));
+      son.ts = r.ts;
+      noterDetail(res, Object.assign({ cle: et.cle, texte: texte || null }, meta, meta.source ? {} : { source: !texte ? null : texte === meta.modele ? "modele" : "libre" }, { modele: undefined }), r.ts);
+      noterEtape(et.cle, r);
+      Seances.noterPrise(s.session, et.cle, r, texte);
+      marquerFait();
+    }
+    return traiter;
   }
+
+  const metaPhrase = (p) => ({ id: p.id, categorie: p.categorie, niveau: p.niveau, contexte: p.contexte, source: "modele" });
 
   function rendreEchauffement(zone, et) {
     zone.innerHTML = `<h3>Échauffement</h3>
@@ -362,7 +404,8 @@ const Routine = typeof document === "undefined" ? null : (() => {
       ${blocPhrase(et.phrase)}
       <div class="hote-prise"></div><div class="res-prise"></div>`;
     brancherFaible(zone);
-    priseSimple(zone, et, () => et.phrase.phrase, { categorie: et.phrase.categorie, niveau: et.phrase.niveau, phraseId: et.phrase.id });
+    priseSimple(zone, et, () => et.phrase.phrase, { categorie: et.phrase.categorie, niveau: et.phrase.niveau, phraseId: et.phrase.id },
+      Object.assign({ etape: "echauffement", position: 1, total: 1 }, metaPhrase(et.phrase)));
   }
 
   function rendreEchelle(zone, et) {
@@ -397,6 +440,8 @@ const Routine = typeof document === "undefined" ? null : (() => {
         surAudio: ({ canaux, sr, blob }) => {
           const res = analyser(canaux, sr, et.phrase.phrase);
           res3[k] = R.resumePrise(res, { variante: k });
+          noterDetail(res, Object.assign({ cle: `${et.cle}-${k}`, etape: "echelle", position: V.findIndex((v) => v[0] === k) + 1, total: V.length, consigne: k, texte: et.phrase.phrase }, metaPhrase(et.phrase), { contexte: null }), res3[k].ts);
+          if (s.session.etapes.length) sauverSession();
           Seances.noterPrise(s.session, `${et.cle}-${k}`, res3[k], et.phrase.phrase);
           sortie.innerHTML = k === "affirmee" ? condense(res, blob).replace(/<p class="verdict-etape">[\s\S]*<\/p>/, "") : "";
           majTableau();
@@ -412,22 +457,44 @@ const Routine = typeof document === "undefined" ? null : (() => {
       ${blocPhrase(p)}
       <div class="hote-prise"></div><div class="res-prise"></div>`;
     brancherFaible(zone);
-    priseSimple(zone, et, () => p.phrase, { categorie: p.categorie, niveau: p.niveau, phraseId: p.id });
+    priseSimple(zone, et, () => p.phrase, { categorie: p.categorie, niveau: p.niveau, phraseId: p.id },
+      Object.assign({ etape: "phrases", position: et.k + 1, total: s.choix.phrases.length }, metaPhrase(p)));
   }
 
   function rendreScenario(zone, et) {
     const sc = et.scenario, r = et.replique;
+    const note = priseGardee(et.cle);
     zone.innerHTML = `<h3>${esc(sc.titre)} · réplique ${et.k + 1} sur ${sc.repliques.length}</h3>
       ${et.k === 0 ? `<p class="hint">${esc(sc.mise_en_situation)}</p>` : ""}
       <p class="contexte"><span class="muted">${esc(sc.personnage)} :</span> « ${esc(r.autre)} »</p>
       <p class="hint"><strong>Réponse modèle :</strong> ${esc(r.reponse)}</p>
-      <label class="l" for="repTexte">Ce que tu vas dire <span class="muted" style="font-weight:400">(la réponse modèle, ou la tienne)</span></label>
-      <textarea id="repTexte" rows="2">${esc(r.reponse)}</textarea>
       <p class="hint"><strong>Objectif vocal :</strong> ${esc(r.objectif)}</p>
       <p class="hint"><strong>Piège à éviter :</strong> ${esc(r.piege)}</p>
-      <div class="hote-prise"></div><div class="res-prise"></div>`;
-    priseSimple(zone, et, () => zone.querySelector("#repTexte").value.trim() || r.reponse, { categorie: sc.categorie, scenarioId: sc.id, replique: et.k });
+      <div class="hote-prise"></div>
+      <label class="l" for="repTexte">Ce que j'ai dit <span class="muted" style="font-weight:400">(facultatif : sert à compter les tics)</span></label>
+      <textarea id="repTexte" rows="2" maxlength="500" placeholder="Tes mots exacts, avant ou après la prise">${esc((note && note.texte) || "")}</textarea>
+      <div class="row" style="margin-top:8px"><button type="button" id="repModele">J'ai dit la réponse modèle</button><button type="button" id="repDicte" hidden>Dicter</button></div>
+      <p class="hint" id="repEtat" role="status"></p>
+      <div class="res-prise"></div>`;
+    const champ = zone.querySelector("#repTexte"), etat = zone.querySelector("#repEtat");
+    const traiter = priseSimple(zone, et, () => champ.value.trim(), { categorie: sc.categorie, scenarioId: sc.id, replique: et.k },
+      { etape: "scenario", position: et.k + 1, total: sc.repliques.length, id: sc.id, categorie: sc.categorie, contexte: r.autre, modele: r.reponse });
+    // Texte rempli ou corrigé après la prise : on refait l'analyse du même enregistrement avec ces mots.
+    let minuterie = 0;
+    const reanalyser = () => {
+      clearTimeout(minuterie); s.enAttente = null;
+      const son = s.sons[et.cle], p = priseGardee(et.cle);
+      if (!p || (p.texte || "") === champ.value.trim()) return;
+      if (!son) { etat.textContent = "L'enregistrement n'est plus en mémoire : refais la prise pour analyser ce texte."; return; }
+      try { traiter(son, son.ts); etat.textContent = "Analyse refaite avec ton texte."; } catch (e) { etat.textContent = e.message; }
+    };
+    champ.addEventListener("input", () => { clearTimeout(minuterie); etat.textContent = ""; s.enAttente = reanalyser; minuterie = setTimeout(reanalyser, 900); });
+    zone.querySelector("#repModele").addEventListener("click", () => { champ.value = r.reponse; reanalyser(); });
+    if (CV.brancherDictee) CV.brancherDictee(zone.querySelector("#repDicte"), champ);
   }
+
+  const aIndice = (x) => (x.etapes || []).some((e) => e.indice !== null && e.indice !== undefined);
+  const precedente = (se) => lireSessions().filter((x) => x.id !== se.id && (x.debut || 0) < se.debut && aIndice(x)).pop() || null;
 
   function rendreBilan(zone) {
     if (s.session.etapes.length) { // sans aucune prise, la séance n'est pas faite
@@ -435,7 +502,7 @@ const Routine = typeof document === "undefined" ? null : (() => {
       s.session.fin = Date.now();
       sauverSession();
     }
-    const prec = lireSessions().filter((x) => x.id !== s.session.id && (x.debut || 0) < s.session.debut && (x.etapes || []).some((e) => e.indice !== null && e.indice !== undefined)).pop() || null;
+    const prec = precedente(s.session);
     const b = R.bilan(s.session, prec), txt = R.texteBilan(b, s.cle);
     const comp = (v, p, unite = "", inv = false) => {
       if (v === null || v === undefined || p === null || p === undefined) return "";
@@ -456,16 +523,34 @@ const Routine = typeof document === "undefined" ? null : (() => {
       ${pp ? "" : '<p class="hint">Première séance : la comparaison apparaîtra dès la prochaine.</p>'}
       <h3 style="margin-top:16px">Priorité n° 1 pour demain</h3>
       <div class="prio-bilan"><h3>${esc(b.priorite.titre)}</h3><p>${esc(b.priorite.exercice)}</p></div>
-      <div class="row" style="margin-top:12px"><button type="button" class="main" id="copierBilan">Copier le bilan</button></div>
-      <p class="hint" id="bilanEtat" role="status"></p>
-      <textarea class="copie" id="bilanCopie" readonly hidden aria-label="Bilan à copier"></textarea>`
+      <div class="row" style="margin-top:12px"><button type="button" id="copierBilan">Copier le bilan court</button><button type="button" class="main" id="copierDetail">Copier le bilan détaillé</button><button type="button" class="partager" hidden>Partager</button></div>
+      ${PIED_COPIE}`
       : '<p>Aucune prise enregistrée aujourd\'hui. Reviens aux étapes précédentes pour t\'enregistrer.</p>'}`;
-    const bc = zone.querySelector("#copierBilan");
-    if (bc) bc.addEventListener("click", async () => {
-      try { await navigator.clipboard.writeText(txt); zone.querySelector("#bilanEtat").textContent = "Bilan copié. Colle-le dans ta conversation avec Claude."; }
-      catch (e) { const c = zone.querySelector("#bilanCopie"); c.value = txt; c.hidden = false; c.focus(); c.select(); zone.querySelector("#bilanEtat").textContent = "Copie automatique bloquée : le bilan est sélectionné, copie-le."; }
+    if (b.nbPrises) {
+      brancherCopie(zone, zone.querySelector("#copierBilan"), () => txt);
+      brancherCopie(zone, zone.querySelector("#copierDetail"), () => BilanDetail.texteDetaille(s.session, prec));
+      brancherPartage(zone, () => BilanDetail.texteDetaille(s.session, prec));
+    }
+  }
+
+  // ---------- Copier et partager ----------
+  // zone contient .copie-etat (message) et .copie (texte à copier à la main si le navigateur refuse).
+  function brancherCopie(zone, bouton, texte) {
+    bouton.addEventListener("click", async () => {
+      const t = texte(), etat = zone.querySelector(".copie-etat"), c = zone.querySelector(".copie");
+      etat.textContent = ""; c.hidden = true;
+      try { await navigator.clipboard.writeText(t); etat.textContent = "Copié ✓ Colle-le dans ta conversation avec Claude."; }
+      catch (e) { etat.textContent = "Copie le texte ci-dessous"; c.value = t; c.hidden = false; c.focus(); c.select(); }
     });
   }
+  function brancherPartage(zone, texte) {
+    const b = zone.querySelector(".partager");
+    if (!navigator.share) return;
+    b.hidden = false;
+    b.addEventListener("click", () => navigator.share({ title: "Bilan Coach voix", text: texte() })
+      .catch((e) => { if (e.name !== "AbortError") zone.querySelector(".copie-etat").textContent = "Partage impossible ici : utilise « Copier le bilan détaillé »."; }));
+  }
+  const PIED_COPIE = '<p class="hint copie-etat" role="status"></p><textarea class="copie" readonly hidden aria-label="Bilan à copier"></textarea>';
 
   function majLanceur() {
     const auj = lireSessions().filter((x) => x.date === R.jourCle() && (x.etapes || []).length);
@@ -482,6 +567,8 @@ const Routine = typeof document === "undefined" ? null : (() => {
       el.innerHTML = '<p class="muted">Ta série, ton indice par séance et tes fins ↘ par catégorie apparaîtront ici après ta première routine.</p>';
       return;
     }
+    const ouverte = !!el.querySelector(".seances[open]"); // la liste reste ouverte quand la progression se met à jour
+    const passees = ses.filter((x) => (x.etapes || []).length).slice(-30).reverse();
     const n = R.serie(ses, auj), barres = R.parSeance(ses, 14), cats = R.finsParCategorie(ses);
     const faiteAuj = ses.some((x) => x.date === auj && (x.etapes || []).length);
     el.innerHTML = `<div class="grid">
@@ -503,11 +590,25 @@ const Routine = typeof document === "undefined" ? null : (() => {
         <p class="hint">Part des prises dont la fin descend, toutes séances confondues.</p>
         ${cats.length ? cats.map((c) => `<div class="histo-row cat-row"><span>${esc(c.nom)}</span><span class="bar"><i style="width:${Math.max(2, Math.round(100 * c.taux))}%"></i></span><span class="n">${Math.round(100 * c.taux)} %</span><span class="muted cat-n">${c.descend} sur ${c.total}</span></div>`).join("") : '<p class="muted">Pas encore de données.</p>'}
       </div>
-    </div>`;
+    </div>
+    <details class="seances"${ouverte ? " open" : ""}><summary>Séances passées (${passees.length})</summary>
+      ${passees.map((x) => `<div class="seance" data-id="${esc(x.id)}">
+        <p><strong>${esc(dateCourte(x.date))}</strong> <span class="muted">${x.debut ? new Date(x.debut).toLocaleTimeString("fr-CA", { hour: "2-digit", minute: "2-digit" }) + " · " : ""}indice ${R.bilan(x, null).indiceMoyen ?? "n/d"}/100${x.termine ? "" : " · non terminée"}</span></p>
+        ${BilanDetail.disponible(x) ? `<div class="row"><button type="button" class="detail">Copier le bilan détaillé</button><button type="button" class="partager" hidden>Partager</button></div>${PIED_COPIE}` : `<p class="hint">${BilanDetail.INDISPONIBLE}</p>`}
+      </div>`).join("")}
+    </details>`;
+    el.querySelectorAll(".seance").forEach((z, k) => {
+      const b = z.querySelector(".detail");
+      if (!b) return;
+      const texte = () => BilanDetail.texteDetaille(passees[k], precedente(passees[k]));
+      brancherCopie(z, b, texte);
+      brancherPartage(z, texte);
+    });
   }
 
   function init() {
-    $("#lancerRoutine").addEventListener("click", demarrer);
+    $("#lancerRoutine").addEventListener("click", () => demarrer());
+    document.addEventListener("cv:profil", (e) => surProfil(e.detail));
     majLanceur();
     rendreProgression();
     document.addEventListener("cv:routine", () => { rendreProgression(); majLanceur(); });

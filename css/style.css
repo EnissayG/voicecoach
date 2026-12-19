@@ -80,6 +80,8 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
 .muted{color:var(--mute)}
 .note{font-size:14px;color:var(--mute);max-width:75ch}
 textarea.copie{min-height:160px;font-size:14px;margin-top:10px}
+.copie-etat{margin-top:8px;font-weight:600}.copie-etat:empty{display:none}
+.seances{margin-top:20px}.seance{padding:12px 0;border-top:1px solid var(--line);display:grid;gap:8px}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
 
 /* ---------- En-tête : voix posée et calibration ---------- */

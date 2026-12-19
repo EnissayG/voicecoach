@@ -6,7 +6,7 @@ const Donnees = (() => {
     profil: "coach-voix-profil-v1", calibrations: "coach-voix-calibrations-v1",
     analyses: "coach-voix-v1", seances: "coach-voix-routines-v1",
   };
-  const MAX = { calibrations: 50, analyses: 100, seances: 200 };
+  const MAX = { calibrations: 50, analyses: 100, seances: 200, details: 30 };
   const lire = (cle, defaut) => {
     try { const v = JSON.parse(localStorage.getItem(cle)); return v === null || v === undefined ? defaut : v; } catch (e) { return defaut; }
   };
@@ -51,10 +51,23 @@ const Donnees = (() => {
     return p;
   }
   const maintenant = () => new Date().toISOString();
+  // Le détail d'une séance (toutes ses prises, voix posée du moment, calibration) voyage dans la colonne etapes, sous la
+  // clé « _detail » : même table, mêmes règles d'accès, aucun changement à faire dans Supabase.
+  const DETAIL = ["prises", "voix", "calibration"];
+  function emballer(s) {
+    const d = { cle: "_detail" };
+    for (const k of DETAIL) if (s[k]) d[k] = s[k];
+    return Object.keys(d).length > 1 ? [...(s.etapes || []), d] : s.etapes || [];
+  }
+  function deballer(etapes) {
+    const d = liste(etapes).find((e) => e.cle === "_detail") || {}, out = { etapes: liste(etapes).filter((e) => e.cle !== "_detail") };
+    for (const k of DETAIL) if (d[k]) out[k] = d[k];
+    return out;
+  }
   const versLigne = {
     profils: (p, maj = maintenant()) => Object.assign(ligneVoix(p || {}), { corrige_le: iso(p && p.corrigeLe), modifie_le: maj }),
     calibrations: (p, maj = maintenant()) => Object.assign(ligneVoix(p), { id: idCalibration(p), annulee: !!p.annulee, modifie_le: maj }),
-    seances: (s, maj = maintenant()) => ({ id: String(s.id), jour: s.date, debut: iso(s.debut), fin: iso(s.fin), termine: !!s.termine, etapes: s.etapes || [], modifie_le: maj }),
+    seances: (s, maj = maintenant()) => ({ id: String(s.id), jour: s.date, debut: iso(s.debut), fin: iso(s.fin), termine: !!s.termine, etapes: emballer(s), modifie_le: maj }),
     analyses(a, maj = maintenant()) {
       const [descend, total] = String(a.fins || "").split("/").map(Number);
       return { id: String(a.ts), origine: "studio", seance_id: null, etape: null, faite_le: iso(a.ts), phrase: a.phrase || null, indice: nul(a.indice),
@@ -65,7 +78,7 @@ const Donnees = (() => {
   const deLigne = {
     profils: (l) => Object.assign(voixDeLigne(l), l.corrige_le ? { corrigeLe: iso(l.corrige_le) } : {}),
     calibrations: (l) => Object.assign(voixDeLigne(l), { id: l.id }, l.annulee ? { annulee: true } : {}),
-    seances: (l) => Object.assign({ id: Number(l.id), date: l.jour, debut: Date.parse(l.debut), termine: l.termine, etapes: l.etapes }, l.fin ? { fin: Date.parse(l.fin) } : {}),
+    seances: (l) => Object.assign({ id: Number(l.id), date: l.jour, debut: Date.parse(l.debut), termine: l.termine }, deballer(l.etapes), l.fin ? { fin: Date.parse(l.fin) } : {}),
     analyses: (l) => ({ kind: "analyse", ts: Date.parse(l.faite_le), date: dateAnalyse(new Date(l.faite_le)), nom: "", phrase: l.phrase || "", indice: l.indice,
       fins: `${l.fins_descend}/${l.fins_total}`, hz: l.hz, ecartSt: l.ecart_st, debit: l.debit, priorites: l.priorites }),
   };
@@ -75,8 +88,17 @@ const Donnees = (() => {
   function fusionner(a, b) {
     const etapes = new Map();
     for (const e of [...(a.etapes || []), ...(b.etapes || [])]) { const x = etapes.get(e.cle); if (!x || (e.ts || 0) >= (x.ts || 0)) etapes.set(e.cle, e); }
-    const fin = Math.max(a.fin || 0, b.fin || 0);
-    return Object.assign({}, a, b, { etapes: [...etapes.values()], termine: !!(a.termine || b.termine) }, fin ? { fin } : {});
+    const fin = Math.max(a.fin || 0, b.fin || 0), annulee = b.calibration === null;
+    const prises = numeroter([...(a.prises || []), ...(b.prises || [])].filter((p) => !annulee || p.etape !== "calibration"));
+    return Object.assign({}, a, b, { etapes: [...etapes.values()], termine: !!(a.termine || b.termine) }, prises.length ? { prises } : {}, fin ? { fin } : {});
+  }
+  // Toutes les prises dans l'ordre, sans doublon, avec leur numéro de tentative. La dernière de chaque étape est la prise gardée.
+  function numeroter(prises) {
+    const uniques = new Map(), groupes = {};
+    for (const p of prises) uniques.set(p.cle + ":" + p.ts, p); // la même prise réanalysée remplace l'ancienne version
+    const l = [...uniques.values()].sort((x, y) => x.ts - y.ts);
+    for (const p of l) (groupes[p.cle] = groupes[p.cle] || []).push(p);
+    return l.map((p) => { const g = groupes[p.cle]; return Object.assign({}, p, { tentative: g.indexOf(p) + 1, gardee: g[g.length - 1] === p }); });
   }
 
   // ---------- Analyses du studio : { ts, date, nom, phrase, indice, fins, hz, ecartSt, debit, priorites } ----------
@@ -91,7 +113,7 @@ const Donnees = (() => {
     },
   };
 
-  // ---------- Séances de la routine : { id, date, debut, fin, termine, etapes } ----------
+  // ---------- Séances de la routine : { id, date, debut, fin, termine, etapes, prises, voix, calibration } ----------
   const Seances = {
     lire: () => liste(lire(CLES.seances, [])).filter((x) => x.date),
     ecrire(se) {
@@ -100,9 +122,11 @@ const Donnees = (() => {
       Seances.ranger(se);
       File.ajouter("seances", [versLigne.seances(se)]);
     },
+    // Ajoute le détail d'une prise à la séance, ou remplace celui de la même prise réanalysée (même ts).
+    noterDetail(se, ...prises) { se.prises = numeroter([...(se.prises || []), ...prises]); },
     // Chaque prise de la routine va aussi dans la table analyses, même si elle est refaite ensuite.
     noterPrise(se, etape, r, phrase) {
-      File.ajouter("analyses", [{ id: r.ts + "r", origine: "routine", seance_id: String(se.id), etape, faite_le: iso(r.ts), phrase: phrase.slice(0, 200), indice: nul(r.indice),
+      File.ajouter("analyses", [{ id: r.ts + "r", origine: "routine", seance_id: String(se.id), etape, faite_le: iso(r.ts), phrase: phrase ? phrase.slice(0, 200) : null, indice: nul(r.indice),
         fins_descend: r.direction === "descend" ? 1 : 0, fins_total: r.direction ? 1 : 0, hz: nul(r.hz), ecart_st: nul(r.ecartSt), debit: nul(r.articulation),
         pause_decision: nul(r.pauseDecision), tics: nul(r.tics), reussie: !!r.reussie, priorites: r.priorites || [], modifie_le: maintenant() }]);
     },
@@ -110,7 +134,15 @@ const Donnees = (() => {
       const l = Seances.lire().filter((x) => x.id !== se.id);
       l.push(se);
       l.sort((a, b) => (a.debut || 0) - (b.debut || 0));
-      ecrire(CLES.seances, l.slice(-MAX.seances));
+      const alleger = (x) => { for (const k of DETAIL) delete x[k]; };
+      // Le détail n'est gardé que pour les séances les plus récentes, ici comme dans Supabase.
+      const vieilles = l.slice(0, -MAX.details).filter((x) => x.prises);
+      vieilles.forEach(alleger);
+      if (!ecrire(CLES.seances, l.slice(-MAX.seances))) { // stockage plein : mieux vaut perdre de vieux détails que la séance
+        l.slice(0, -1).forEach(alleger);
+        ecrire(CLES.seances, l.slice(-MAX.seances));
+      }
+      if (vieilles.length) File.ajouter("seances", vieilles.map((x) => versLigne.seances(x)));
       annoncer("cv:routine");
     },
   };

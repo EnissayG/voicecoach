@@ -25,6 +25,30 @@ ok("séance fusionnée : la prise la plus récente de chaque étape", D.Seances.
 D.recevoir("profils", [Object.assign({}, file["profils:"], { ref_hz: 99 })]);
 ok("une valeur en attente d'envoi n'est pas écrasée", D.Profil.lire().refHz === 130);
 
+// Détail des prises : tentatives numérotées, fusion, aller-retour avec Supabase, 30 séances au maximum.
+const d = { id: 9, date: "2026-12-02", debut: t + 9, termine: false, etapes: [{ cle: "x", ts: 20 }], voix: { refHz: 130 } };
+D.Seances.noterDetail(d, { cle: "x", ts: 10 }, { cle: "x", ts: 20 }, { cle: "y", ts: 15 });
+D.Seances.noterDetail(d, { cle: "x", ts: 20, texte: "corrigé" });
+const resume = (l) => l.map((p) => p.cle + p.tentative + (p.gardee ? "*" : "")).join();
+ok("prises numérotées, la dernière est gardée, une réanalyse ne compte pas", resume(d.prises) === "x1,y1*,x2*" && d.prises[2].texte === "corrigé");
+D.Seances.ecrire(d);
+const ligneD = D.File.lire()["seances:9"];
+ok("la ligne envoyée garde les mêmes colonnes", Object.keys(ligneD).sort().join() === Object.keys(ligne).sort().join());
+const cal = { id: 10, date: "2026-12-02", debut: t + 10, etapes: [], calibration: { refHz: 118 }, prises: [{ cle: "calibration-texte", etape: "calibration", ts: 1 }, { cle: "x", ts: 2 }] };
+D.Seances.ecrire(cal);
+Object.assign(cal, { calibration: null, prises: cal.prises.slice(1) });
+D.Seances.ecrire(cal);
+const relue = D.Seances.lire().find((x) => x.id === 10);
+ok("une calibration annulée ne revient pas à la fusion", !relue.calibration && resume(relue.prises) === "x1*");
+D.Seances.ranger({ id: 9, date: "2026-12-02", debut: t + 9, etapes: [] }); localStorage.setItem("coach-voix-envoi-v1", "{}");
+D.recevoir("seances", [ligneD]);
+const recue = D.Seances.lire().find((x) => x.id === 9);
+ok("le détail revient de Supabase, hors des étapes", resume(recue.prises) === "x1,y1*,x2*" && recue.voix.refHz === 130 && recue.etapes.length === 1);
+for (let k = 0; k < 30; k++) D.Seances.ecrire({ id: 100 + k, date: "2026-12-03", debut: t + 100 + k, etapes: [], prises: [{ cle: "x", ts: k }] });
+ok("détail gardé pour les 30 dernières séances seulement", D.Seances.lire().filter((x) => x.prises).length === 30 && !D.Seances.lire().find((x) => x.id === 9).prises);
+ok("le vieux détail est aussi retiré de la ligne à envoyer", !JSON.stringify(D.File.lire()["seances:9"]).includes("_detail"));
+localStorage.setItem("coach-voix-envoi-v1", JSON.stringify(file));
+
 ok("premier compte : garde les données locales", D.Sync.choisirCompte("A") === false && D.Profil.lire().refHz === 130);
 ok("autre compte : ne voit rien et n'a rien à envoyer", D.Sync.choisirCompte("B") === true && !D.Profil.lire() && !D.Analyses.lire().length && !Object.keys(D.File.lire()).length);
 ok("retour du premier compte : tout revient", D.Sync.choisirCompte("A") === true && D.Profil.lire().refHz === 130 && D.Analyses.lire()[0].nom === "memo.m4a");

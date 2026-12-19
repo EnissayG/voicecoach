@@ -7,7 +7,7 @@ Le son ne quitte jamais l'appareil. Il n'y a ni serveur à gérer ni étape de b
 ## Ce que fait l'app
 
 - **Calibrer ma voix posée** : trois prises de parole (lecture d'un texte neutre, comptage lent de 1 à 20, parole spontanée), puis un test d'étendue vocale (sirène, note la plus grave, note la plus aiguë). La référence correspond à la médiane de ta voix en parlant, sans les 3 premières secondes de chaque prise (souvent tendues). L'étendue sert seulement de repère. La calibration est proposée au premier lancement, puis à nouveau après 30 jours, quand tu changes de micro, ou quand tes 10 dernières analyses s'écartent en moyenne de plus de 2 demi-tons de ta référence.
-- **Routine du jour** (environ 10 minutes) : échauffement, échelle (la même phrase dite comme une question, plate, puis affirmée), cinq phrases du jour, un mini-scénario en quatre répliques, puis un bilan à copier dans Claude. Chaque prise est vérifiée avec ces critères :
+- **Routine du jour** (environ 10 minutes) : échauffement, échelle (la même phrase dite comme une question, plate, puis affirmée), cinq phrases du jour, un mini-scénario en quatre répliques, puis un bilan à copier dans Claude, court ou détaillé (chaque prise, ce qui a marché, ce qui n'a pas marché). Chaque prise est vérifiée avec ces critères :
   - la dernière fin d'énoncé descend ;
   - la hauteur reste à 1 demi-ton au plus au-dessus de ta voix posée ;
   - la vitesse reste sous 5,5 syllabes par seconde ;
@@ -29,6 +29,7 @@ js/donnees.js         stockage local, file d'envoi, conversions vers les tables 
 js/commun.js          enregistrement au micro, décodage, widget de prise
 js/app.js             studio, graphique, historique, rapport ; intégration à Claude
 js/calibration.js     calibration guidée (calculs purs + interface)
+js/bilan.js           bilan détaillé : mesures de chaque prise et texte à copier (calculs purs)
 js/routine.js         routine du jour et progression (calculs purs + interface)
 js/config.js          URL et clé publique du projet Supabase
 js/synchro.js         envoi et réception avec Supabase
@@ -50,7 +51,7 @@ Données gardées dans le `localStorage` du navigateur :
 |---|---|
 | `coach-voix-profil-v1` | voix posée : `refHz`, `p10Hz`, `p90Hz`, `refArt`, `date`, `prises`, étendue (`graveHz`, `aiguHz`, `etendueSt`, `positionPct`) |
 | `coach-voix-calibrations-v1` | historique des calibrations |
-| `coach-voix-routines-v1` | séances : date, étapes, indices, critères réussis |
+| `coach-voix-routines-v1` | séances : date, étapes, indices, critères réussis ; pour les 30 dernières, le détail de chaque prise (`prises`), jamais le son |
 | `coach-voix-v1` | historique des analyses du studio |
 | `coach-voix-envoi-v1` | changements qui attendent d'être envoyés à Supabase |
 | `coach-voix-sync-v1` | compte lié à cet appareil et date de la dernière réception |
@@ -64,6 +65,7 @@ Données gardées dans le `localStorage` du navigateur :
 - On se connecte avec une adresse et un mot de passe. « Mot de passe oublié » envoie un lien de connexion par courriel ; on choisit ensuite un nouveau mot de passe dans « Mon profil ».
 - La photo est recadrée et réduite à 256 × 256 px dans le navigateur avant l'envoi.
 - Jamais envoyés : le son et le nom des fichiers importés.
+- Le détail des prises voyage dans la colonne `etapes` de la table `seances` (élément `_detail`) : mêmes règles d'accès, rien à changer dans Supabase.
 - Les règles RLS limitent chaque compte à ses propres lignes. La clé de `js/config.js` est publique ; une clé `service_role` ou `sb_secret_…` ne doit jamais être dans ce dépôt.
 - Hors ligne, l'app marche si la page est déjà ouverte.
 
@@ -96,6 +98,7 @@ Ouvre ensuite <http://localhost:8000>.
 node tests/valider-donnees.js    # champs, longueurs, mots interdits dans les phrases et les scénarios
 node tests/test-calibration.js   # référence à ±2 Hz sur des voix synthétiques, contrôles de qualité, sirène
 node tests/test-routine.js       # choix du jour, niveaux, critères, bilan, progression
+node tests/test-bilan.js         # bilan détaillé d'une séance factice, aucune valeur inventée (--voir pour le lire)
 node tests/test-analyse.js       # détection des tics dans le texte
 node tests/test-donnees.js       # import, fusion des séances, changement de compte
 ```
