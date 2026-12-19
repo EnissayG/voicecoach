@@ -434,9 +434,11 @@ const Routine = typeof document === "undefined" ? null : (() => {
   }
 
   function rendreBilan(zone) {
-    s.session.termine = true;
-    s.session.fin = Date.now();
-    sauverSession();
+    if (s.session.etapes.length) { // sans aucune prise, la séance n'est pas faite
+      s.session.termine = true;
+      s.session.fin = Date.now();
+      sauverSession();
+    }
     const prec = lireSessions().filter((x) => x.id !== s.session.id && (x.debut || 0) < s.session.debut && (x.etapes || []).some((e) => e.indice !== null && e.indice !== undefined)).pop() || null;
     const b = R.bilan(s.session, prec), txt = R.texteBilan(b, s.cle);
     const comp = (v, p, unite = "", inv = false) => {
