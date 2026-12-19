@@ -61,7 +61,7 @@ const CV = (() => {
   }
 
   const fp = document.permissionsPolicy || document.featurePolicy;
-  let micOk = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder) && !(fp && fp.allowsFeature && !fp.allowsFeature("microphone"));
+  const micOk = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder) && !(fp && fp.allowsFeature && !fp.allowsFeature("microphone"));
 
   // Démarre un enregistrement. Retourne { arreter(), fini: Promise<Blob> }.
   async function enregistrer({ maxS = 60, surNiveau } = {}) {
@@ -178,8 +178,8 @@ const CV = (() => {
         ouverte = await enregistrer({ maxS, surNiveau: (m) => { $(".meter i", hote).style.width = Math.min(100, m * 140) + "%"; } });
       } catch (e) {
         if (n !== essai) return;
-        micOk = false; b.hidden = true; repos();
-        dire("Micro refusé ou indisponible ici : importe plutôt un enregistrement.");
+        repos();
+        dire("Micro refusé ou indisponible : autorise-le pour ce site et réessaie, ou importe un enregistrement.");
         return;
       }
       if (n !== essai) { ouverte.arreter(); return; }
@@ -215,5 +215,5 @@ const CV = (() => {
   // Liste de critères cochés : icône + texte (jamais la couleur seule). c = [{ ok: true|false|null, texte }]
   const criteresHtml = (c) => `<ul class="criteres">${c.map((x) => `<li>${x.ok === null ? ICONES.info : x.ok ? ICONES.ok : ICONES.mal}<span>${esc(x.texte)}</span></li>`).join("")}</ul>`;
 
-  return { $, esc, ICONES, lire, ecrire, Profil, decoder, enregistrer, ouvrirCapture, creerPrise, criteresHtml, get micOk() { return micOk; } };
+  return { $, esc, ICONES, lire, ecrire, Profil, decoder, enregistrer, ouvrirCapture, creerPrise, criteresHtml, micOk };
 })();

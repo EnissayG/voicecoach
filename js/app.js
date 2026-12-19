@@ -204,7 +204,7 @@ $("#rec").addEventListener("click", async () => {
   ouverture = true;
   try {
     rec = await CV.enregistrer({ maxS: 60, surNiveau: (m) => { $("#meter i").style.width = Math.min(100, m * 140) + "%"; } });
-  } catch (e) { dire("Micro refusé ou indisponible ici : importe plutôt un mémo vocal."); $("#rec").hidden = true; $("#recHint").hidden = true; return; }
+  } catch (e) { dire("Micro refusé ou indisponible : autorise-le pour ce site et réessaie, ou importe un mémo vocal."); return; }
   finally { ouverture = false; }
   $("#rec").classList.add("on"); $("#rec").setAttribute("aria-label", "Arrêter"); $("#meter").hidden = false;
   dire("Enregistrement… parle, puis appuie pour arrêter.");
