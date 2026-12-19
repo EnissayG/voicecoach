@@ -269,16 +269,21 @@ S'il progresse par rapport aux prises précédentes, dis-le. Si une mesure sembl
     $("#ecouter").addEventListener("click", () => { const txt = $("#coach").textContent.replace(/^[-•]\s*/gm, ""); tts.speak(txt.slice(0, 2000)).catch(() => {}); });
   }
   if (dict) {
-    const b = $("#dicte"); b.hidden = false;
-    let actif = false, base = "";
-    dict.onFinal(({ text }) => { base = (base ? base + " " : "") + text; $("#texte").value = base; });
-    dict.onPartial(({ text }) => { $("#texte").value = (base ? base + " " : "") + text; });
-    dict.onState(({ state }) => { actif = state === "listening"; b.textContent = actif ? "Arrêter la dictée" : "Dicter"; });
-    b.addEventListener("click", () => {
-      if (actif) { dict.stop().catch(() => {}); return; }
-      base = $("#texte").value.trim();
-      dict.start().catch((e) => { if (e && e.code === "not_granted") b.hidden = true; });
-    });
+    // Une seule dictée à la fois, dans le champ dont on a pressé le bouton (studio ou mini-scénario).
+    let actif = false, base = "", bouton = null, champ = null;
+    const mettre = (v) => { if (champ) { champ.value = v; champ.dispatchEvent(new Event("input")); } };
+    dict.onFinal(({ text }) => { base = (base ? base + " " : "") + text; mettre(base); });
+    dict.onPartial(({ text }) => { mettre((base ? base + " " : "") + text); });
+    dict.onState(({ state }) => { actif = state === "listening"; if (bouton) bouton.textContent = actif ? "Arrêter la dictée" : "Dicter"; });
+    CV.brancherDictee = (b, c) => {
+      b.hidden = false;
+      b.addEventListener("click", () => {
+        if (actif) { dict.stop().catch(() => {}); return; }
+        bouton = b; champ = c; base = c.value.trim();
+        dict.start().catch((e) => { if (e && e.code === "not_granted") b.hidden = true; });
+      });
+    };
+    CV.brancherDictee($("#dicte"), $("#texte"));
   }
   const uid = user ? await user.id() : null;
   if (db && uid) {

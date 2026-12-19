@@ -216,7 +216,7 @@ if (typeof module !== "undefined") module.exports = RoutineCalc;
 const Routine = typeof document === "undefined" ? null : (() => {
   const { $, esc, ICONES, creerPrise, criteresHtml } = CV, { Profil, Seances } = Donnees;
   const R = RoutineCalc;
-  const s = { donnees: null, cle: null, choix: null, etapes: [], i: 0, session: null, widgets: [], urls: [], echelle: {} };
+  const s = { donnees: null, cle: null, choix: null, etapes: [], i: 0, session: null, widgets: [], urls: [], echelle: {}, sons: {}, enAttente: null };
 
   // ---------- Stockage ----------
   const lireSessions = Seances.lire;
@@ -253,6 +253,7 @@ const Routine = typeof document === "undefined" ? null : (() => {
     } else return;
     if (s.session.etapes.length) sauverSession();
   }
+  const priseGardee = (cle) => ((s.session && s.session.prises) || []).find((p) => p.cle === cle && p.gardee);
   const etapeNotee = (cle) => s.session && s.session.etapes.find((x) => x.cle === cle);
 
   async function chargerDonnees() {
@@ -295,12 +296,14 @@ const Routine = typeof document === "undefined" ? null : (() => {
     s.i = Math.max(0, s.etapes.findIndex((x) => !faites.has(x.cle)));
     s.profil = Profil.lire();
     if (calibree === true) noterCalibration(s.profil, null);
-    s.echelle = {};
+    s.echelle = {}; s.sons = {}; s.enAttente = null;
     $("#routine").hidden = false;
     rendre();
     $("#routine").scrollIntoView({ behavior: "smooth", block: "start" });
   }
   function fermer() {
+    finirAttente();
+    s.sons = {}; // le son ne reste en mémoire que pendant la routine
     s.widgets.forEach((w) => w.arreter());
     $("#routine").hidden = true;
     majLanceur();
@@ -308,7 +311,10 @@ const Routine = typeof document === "undefined" ? null : (() => {
   const aller = (i) => { s.i = Math.max(0, Math.min(s.etapes.length - 1, i)); rendre(); const h = $("#routineCorps h2"); h && h.focus(); };
 
   // ---------- Affichage ----------
+  // Texte tapé juste avant de changer d'étape : on l'analyse avant de quitter l'étape.
+  const finirAttente = () => { const f = s.enAttente; s.enAttente = null; if (f) f(); };
   function rendre() {
+    finirAttente();
     s.widgets.forEach((w) => w.arreter());
     s.widgets = [];
     s.urls.forEach((u) => URL.revokeObjectURL(u));
@@ -371,17 +377,21 @@ const Routine = typeof document === "undefined" ? null : (() => {
     const hote = zone.querySelector(".hote-prise"), out = zone.querySelector(".res-prise");
     s.widgets.push(creerPrise(hote, {
       maxS: 30,
-      surAudio: ({ canaux, sr, blob }) => {
-        const texte = texteFn();
-        const res = analyser(canaux, sr, texte);
-        out.innerHTML = condense(res, blob);
-        const r = R.resumePrise(res, Object.assign({ type: et.type, texte: texte.slice(0, 200) }, extra));
-        noterDetail(res, Object.assign({ cle: et.cle, texte }, meta), r.ts);
-        noterEtape(et.cle, r);
-        Seances.noterPrise(s.session, et.cle, r, texte);
-        marquerFait();
-      },
+      surAudio: (son) => { traiter(son); if (!meta.source) s.sons[et.cle] = son; },
     }));
+    // ts : seulement pour réanalyser la même prise avec un autre texte (ce n'est pas une nouvelle tentative).
+    function traiter(son, ts) {
+      const texte = texteFn();
+      const res = analyser(son.canaux, son.sr, texte);
+      out.innerHTML = condense(res, son.blob);
+      const r = R.resumePrise(res, Object.assign({ type: et.type, texte: texte ? texte.slice(0, 200) : null }, extra, ts ? { ts } : {}));
+      son.ts = r.ts;
+      noterDetail(res, Object.assign({ cle: et.cle, texte: texte || null }, meta, meta.source ? {} : { source: !texte ? null : texte === meta.modele ? "modele" : "libre" }, { modele: undefined }), r.ts);
+      noterEtape(et.cle, r);
+      Seances.noterPrise(s.session, et.cle, r, texte);
+      marquerFait();
+    }
+    return traiter;
   }
 
   const metaPhrase = (p) => ({ id: p.id, categorie: p.categorie, niveau: p.niveau, contexte: p.contexte, source: "modele" });
@@ -451,17 +461,34 @@ const Routine = typeof document === "undefined" ? null : (() => {
 
   function rendreScenario(zone, et) {
     const sc = et.scenario, r = et.replique;
+    const note = priseGardee(et.cle);
     zone.innerHTML = `<h3>${esc(sc.titre)} · réplique ${et.k + 1} sur ${sc.repliques.length}</h3>
       ${et.k === 0 ? `<p class="hint">${esc(sc.mise_en_situation)}</p>` : ""}
       <p class="contexte"><span class="muted">${esc(sc.personnage)} :</span> « ${esc(r.autre)} »</p>
       <p class="hint"><strong>Réponse modèle :</strong> ${esc(r.reponse)}</p>
-      <label class="l" for="repTexte">Ce que tu vas dire <span class="muted" style="font-weight:400">(la réponse modèle, ou la tienne)</span></label>
-      <textarea id="repTexte" rows="2">${esc(r.reponse)}</textarea>
       <p class="hint"><strong>Objectif vocal :</strong> ${esc(r.objectif)}</p>
       <p class="hint"><strong>Piège à éviter :</strong> ${esc(r.piege)}</p>
-      <div class="hote-prise"></div><div class="res-prise"></div>`;
-    priseSimple(zone, et, () => zone.querySelector("#repTexte").value.trim() || r.reponse, { categorie: sc.categorie, scenarioId: sc.id, replique: et.k },
-      { etape: "scenario", position: et.k + 1, total: sc.repliques.length, id: sc.id, categorie: sc.categorie, contexte: r.autre });
+      <div class="hote-prise"></div>
+      <label class="l" for="repTexte">Ce que j'ai dit <span class="muted" style="font-weight:400">(facultatif : sert à compter les tics)</span></label>
+      <textarea id="repTexte" rows="2" maxlength="500" placeholder="Tes mots exacts, avant ou après la prise">${esc((note && note.texte) || "")}</textarea>
+      <div class="row" style="margin-top:8px"><button type="button" id="repModele">J'ai dit la réponse modèle</button><button type="button" id="repDicte" hidden>Dicter</button></div>
+      <p class="hint" id="repEtat" role="status"></p>
+      <div class="res-prise"></div>`;
+    const champ = zone.querySelector("#repTexte"), etat = zone.querySelector("#repEtat");
+    const traiter = priseSimple(zone, et, () => champ.value.trim(), { categorie: sc.categorie, scenarioId: sc.id, replique: et.k },
+      { etape: "scenario", position: et.k + 1, total: sc.repliques.length, id: sc.id, categorie: sc.categorie, contexte: r.autre, modele: r.reponse });
+    // Texte rempli ou corrigé après la prise : on refait l'analyse du même enregistrement avec ces mots.
+    let minuterie = 0;
+    const reanalyser = () => {
+      clearTimeout(minuterie); s.enAttente = null;
+      const son = s.sons[et.cle], p = priseGardee(et.cle);
+      if (!p || (p.texte || "") === champ.value.trim()) return;
+      if (!son) { etat.textContent = "L'enregistrement n'est plus en mémoire : refais la prise pour analyser ce texte."; return; }
+      try { traiter(son, son.ts); etat.textContent = "Analyse refaite avec ton texte."; } catch (e) { etat.textContent = e.message; }
+    };
+    champ.addEventListener("input", () => { clearTimeout(minuterie); etat.textContent = ""; s.enAttente = reanalyser; minuterie = setTimeout(reanalyser, 900); });
+    zone.querySelector("#repModele").addEventListener("click", () => { champ.value = r.reponse; reanalyser(); });
+    if (CV.brancherDictee) CV.brancherDictee(zone.querySelector("#repDicte"), champ);
   }
 
   function rendreBilan(zone) {
