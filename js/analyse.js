@@ -241,13 +241,13 @@ function analyserFin(t, st, a, b) {
 const MARQUEURS = {
   "hésitations": ["euh", "euhh", "heu", "hum", "hmm", "mmh"],
   "tics": ["genre", "tsé", "t'sais", "tu sais", "tu vois", "faque", "fait que", "en fait", "ben", "bah", "beh",
-    "mettons", "style", "bref", "whatever"],
+    "fait qu'", "mettons", "style", "bref", "whatever"],
   "atténuateurs": ["un peu", "peut-être", "peut être", "juste", "je pense", "j'pense", "je crois", "j'crois",
     "je sais pas", "j'sais pas", "jsais pas", "chais pas", "sais pas", "j'imagine", "on dirait", "sorte de",
     "plus ou moins", "si jamais", "si tu veux", "si ça te dérange pas", "je sais pas trop", "un petit peu"],
   "justifications": ["parce que", "parce qu'", "c'est juste que", "c'est pas que", "c'est que", "mais",
     "tu comprends", "comprends-tu"],
-  "excuses": ["désolé", "désolée", "je m'excuse", "excuse-moi", "excuse", "pardon", "s'cuse"],
+  "excuses": ["désolé", "désolée", "je m'excuse", "excuse-moi", "excusez-moi", "excuse", "pardon", "s'cuse"],
 };
 const CONSEILS = {
   "hésitations": "remplace le « euh » par un silence : une pause sonne réfléchie, un « euh » sonne perdu",
@@ -277,7 +277,7 @@ function analyserTexte(texte) {
   const catDe = {};
   for (const [e, c] of tout) if (!(e in catDe)) catDe[e] = c;
   const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const motif = new RegExp("(?<![\\p{L}'])(" + tout.map(([e]) => esc(e)).join("|") + ")(?![\\p{L}])", "gu");
+  const motif = new RegExp("(?<![\\p{L}'])(" + tout.map(([e]) => esc(e) + (e.endsWith("'") ? "" : "(?!\\p{L})")).join("|") + ")", "gu");
   const trouves = {};
   for (const m of t.matchAll(motif)) {
     const c = catDe[m[1]];
