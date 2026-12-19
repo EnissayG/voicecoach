@@ -216,7 +216,7 @@ if (typeof module !== "undefined") module.exports = RoutineCalc;
 const Routine = typeof document === "undefined" ? null : (() => {
   const { $, esc, ICONES, creerPrise, criteresHtml } = CV, { Profil, Seances } = Donnees;
   const R = RoutineCalc;
-  const s = { donnees: null, cle: null, choix: null, etapes: [], i: 0, session: null, widgets: [], urls: [], echelle: {}, sons: {}, enAttente: null };
+  const s = { donnees: null, cle: null, choix: null, etapes: [], i: 0, session: null, widgets: [], urls: [], echelle: {}, sons: {}, enAttente: null, graphe: true };
 
   // ---------- Stockage ----------
   const lireSessions = Seances.lire;
@@ -360,6 +360,18 @@ const Routine = typeof document === "undefined" ? null : (() => {
       ${criteresHtml(crit)}
       <p class="verdict-etape">${ok ? ICONES.ok + "<span><strong>Étape réussie.</strong> Refais-la pour confirmer, ou passe à la suite.</span>" : ICONES.moyen + "<span>Pas encore : refais la prise en visant le critère manquant, ou passe à la suite.</span>"}</p>`;
   }
+  // Même graphique que dans le studio, sous l'analyse condensée. Plié ou déplié : le choix vaut pour les prises suivantes.
+  function ajouterGraphe(zone, res) {
+    const d = document.createElement("div");
+    d.className = "graphe";
+    d.innerHTML = '<button type="button" class="discret"></button><div></div>';
+    zone.append(d);
+    const b = d.firstChild, hote = d.lastChild;
+    const montrer = (v) => { hote.hidden = !v; b.setAttribute("aria-expanded", String(v)); b.textContent = v ? "Masquer le graphique" : "Afficher le graphique"; };
+    montrer(s.graphe);
+    Graphique.creer(hote, res);
+    b.addEventListener("click", () => montrer(s.graphe = hote.hidden));
+  }
   const blocPhrase = (p, { montrerContexte = true } = {}) => `
       ${montrerContexte ? `<p class="contexte"><span class="muted">On te dit :</span> « ${esc(p.contexte)} »</p>` : ""}
       <p class="modele">${esc(p.phrase)}</p>
@@ -386,6 +398,7 @@ const Routine = typeof document === "undefined" ? null : (() => {
       const texte = texteFn();
       const res = analyser(son.canaux, son.sr, texte);
       out.innerHTML = condense(res, son.blob);
+      ajouterGraphe(out, res);
       const r = R.resumePrise(res, Object.assign({ type: et.type, texte: texte ? texte.slice(0, 200) : null }, extra, ts ? { ts } : {}));
       son.ts = r.ts;
       noterDetail(res, Object.assign({ cle: et.cle, texte: texte || null }, meta, meta.source ? {} : { source: !texte ? null : texte === meta.modele ? "modele" : "libre" }, { modele: undefined }), r.ts);
@@ -444,6 +457,7 @@ const Routine = typeof document === "undefined" ? null : (() => {
           if (s.session.etapes.length) sauverSession();
           Seances.noterPrise(s.session, `${et.cle}-${k}`, res3[k], et.phrase.phrase);
           sortie.innerHTML = k === "affirmee" ? condense(res, blob).replace(/<p class="verdict-etape">[\s\S]*<\/p>/, "") : "";
+          ajouterGraphe(sortie, res);
           majTableau();
         },
       }));

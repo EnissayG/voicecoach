@@ -170,8 +170,7 @@
   <div class="band">
     <div class="wrap">
       <h2>Ta voix</h2>
-      <div class="chart" id="chart"><svg id="svg" role="img" aria-label="Courbe de la hauteur et du volume de la voix"></svg><div class="tip" id="tip" hidden></div></div>
-      <div class="leg"><span><b style="background:var(--ok)"></b>fin qui descend</span><span><b style="background:var(--bad)"></b>fin qui monte</span><span><b style="background:var(--warn)"></b>fin plate</span><span><b style="background:var(--mute);height:2px"></b>ta voix posée</span></div>
+      <div id="graphique"></div>
       <details style="margin-top:14px">
         <summary>Phrase par phrase</summary>
         <div class="scroll"><table class="stack" id="table"><thead><tr><th>#</th><th>Début</th><th>Durée</th><th>Fin de la voix</th><th>Variation</th><th>Pause après</th><th>Dernier mot</th></tr></thead><tbody></tbody></table></div>
@@ -213,6 +212,7 @@
 <script src="js/analyse.js"></script>
 <script src="js/donnees.js"></script>
 <script src="js/commun.js"></script>
+<script src="js/graphique.js"></script>
 <script src="js/app.js"></script>
 <script src="js/calibration.js"></script>
 <script src="js/bilan.js"></script>

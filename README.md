@@ -27,7 +27,8 @@ js/theme.js           mode clair ou sombre (bouton de la barre)
 js/analyse.js         moteur d'analyse (YIN, fins de phrases, débit, tics, indice) ; sans DOM
 js/donnees.js         stockage local, file d'envoi, conversions vers les tables Supabase
 js/commun.js          enregistrement au micro, décodage, widget de prise
-js/app.js             studio, graphique, historique, rapport ; intégration à Claude
+js/graphique.js       graphique d'une prise (volume, hauteur, fins de phrases), pour le studio et la routine
+js/app.js             studio, historique, rapport ; intégration à Claude
 js/calibration.js     calibration guidée (calculs purs + interface)
 js/bilan.js           bilan détaillé : mesures de chaque prise et texte à copier (calculs purs)
 js/routine.js         routine du jour et progression (calculs purs + interface)
