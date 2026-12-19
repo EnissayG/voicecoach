@@ -1,5 +1,5 @@
 // Décor : de petites bulles translucides, avec une image dedans, qui montent sans fin derrière les panneaux. La souris les
-// pousse dans le sens de son mouvement. Purement visuel : ignoré par les lecteurs d'écran, impossible à cliquer, à l'arrêt
+// pousse dans le sens de son mouvement, et un clic les éclate. Purement visuel : ignoré par les lecteurs d'écran, ne prend aucun clic aux panneaux, à l'arrêt
 // pendant un enregistrement ou si l'appareil demande moins d'animations.
 (() => {
   // Images affichées depuis Pinterest : épingles de pinterest.com/freemancity et trouvailles dans le même esprit.
@@ -82,6 +82,7 @@
     return b;
   });
 
+  let pause = calme.matches;
   const souris = { x: -9999, y: -9999, vx: 0, vy: 0 };
   addEventListener("pointermove", (e) => {
     if (souris.x > -9000) { souris.vx += e.clientX - souris.x; souris.vy += e.clientY - souris.y; }
@@ -91,11 +92,42 @@
   document.documentElement.addEventListener("pointerleave", partie);
   addEventListener("pointercancel", partie);
 
+  // Éclater : la bulle visée disparaît en gouttelettes, puis une nouvelle remonte du bas.
+  const visee = (e) => {
+    if (pause || !(e.target instanceof Element) || e.target.closest(".band > .wrap, .barre, dialog, button, a")) return null;
+    let choix = null, pres = Infinity;
+    for (const b of bulles) {
+      const r = b.d.getBoundingClientRect(), l = Math.hypot(r.x + r.width / 2 - e.clientX, r.y + r.height / 2 - e.clientY) - b.t / 2;
+      if (!b.eclatee && l < 10 && l < pres) { choix = b; pres = l; } // un peu de marge : les bulles bougent
+    }
+    return choix;
+  };
+  function eclater(b) {
+    if (!b) return;
+    const r = b.d.getBoundingClientRect(), n = b.im ? 10 : 5;
+    b.eclatee = true; b.d.classList.add("eclate");
+    for (let i = 0; i < n; i++) {
+      const g = document.createElement("i"), a = (i + Math.random() * 0.6) / n * 6.28, l = b.t * entre(0.6, 1.1), t = entre(5, 6 + b.t / 8);
+      g.className = "goutte";
+      Object.assign(g.style, { left: r.x + r.width / 2 + Math.cos(a) * b.t * 0.4 + "px", top: r.y + r.height / 2 + Math.sin(a) * b.t * 0.4 + "px", width: t + "px", height: t + "px" });
+      eau.append(g);
+      g.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: `translate(${Math.cos(a) * l}px,${Math.sin(a) * l + 22}px) scale(.4)` }], { duration: entre(450, 750), easing: "cubic-bezier(.15,.7,.4,1)" }).onfinish = () => g.remove();
+    }
+    setTimeout(() => { b.y = innerHeight + b.t + entre(0, 160); b.vx = b.vy = 0; remplir(b); b.d.classList.remove("eclate"); b.eclatee = false; }, 260);
+  }
+  let appui = null;
+  addEventListener("pointerdown", (e) => {
+    if (e.pointerType === "mouse") { if (e.button === 0) eclater(visee(e)); } else appui = [e.clientX, e.clientY];
+  }, { passive: true });
+  // Au doigt : seulement un toucher bref, pas un défilement.
+  addEventListener("pointerup", (e) => { if (appui && Math.hypot(e.clientX - appui[0], e.clientY - appui[1]) < 12) eclater(visee(e)); appui = null; });
+  addEventListener("pointercancel", () => { appui = null; });
+
   const placer = (b, s) => {
     const e = Math.sin(s * 1.7 + b.phase) * 0.025; // la bulle se déforme à peine
     b.d.style.transform = `translate3d(${(b.x + Math.sin(s * b.rythme + b.phase) * 12 - b.t / 2).toFixed(1)}px,${(b.y - b.t / 2).toFixed(1)}px,0) rotate(${(Math.sin(s * 0.5 + b.phase) * 6).toFixed(1)}deg) scale(${(1 + e).toFixed(3)},${(1 - e).toFixed(3)})`;
   };
-  let pause = calme.matches, avant = 0, tour = 0, defile = scrollY;
+  let avant = 0, tour = 0, defile = scrollY;
   function animer(ms) {
     requestAnimationFrame(animer);
     if (tour++ % 12 === 0) pause = calme.matches || !!document.querySelector("button.on"); // bouton « on » : le micro tourne
@@ -110,13 +142,13 @@
       const x = b.x - souris.x, y = b.y - souris.y, dist = Math.hypot(x, y) || 1, portee = b.t / 2 + 46;
       if (dist < portee) {
         const f = 1 - dist / portee, leger = 50 / (b.t + 20); // les petites partent plus vite
-        b.vx += (mx * 0.1 + x / dist * 0.12 * pas) * f * leger; b.vy += (my * 0.1 + y / dist * 0.12 * pas) * f * leger;
+        b.vx += mx * 0.07 * f * leger; b.vy += my * 0.07 * f * leger;
       }
       b.vx *= frein; b.vy *= frein;
       b.x += b.vx * pas; b.y += (b.vy - b.monte) * pas - dy * 0.15;
       const bord = b.t;
       if (b.y < -bord) { b.y = innerHeight + bord; b.vx = b.vy = 0; remplir(b); }
-      else if (b.y > innerHeight + bord * 1.5) { b.y = -bord * 0.9; b.vy = 0; }
+      else if (b.y > innerHeight + bord * 1.5 + 170) { b.y = -bord * 0.9; b.vy = 0; }
       if (b.x < -bord) b.x = innerWidth + bord; else if (b.x > innerWidth + bord) b.x = -bord;
       placer(b, ms / 1000);
     }

@@ -32,7 +32,7 @@ js/routine.js         routine du jour et progression (calculs purs + interface)
 js/config.js          URL et clé publique du projet Supabase
 js/synchro.js         envoi et réception avec Supabase
 js/compte.js          connexion, photo, nom et mot de passe
-js/decor.js           bulles qui montent derrière les panneaux et réagissent à la souris (images chargées depuis i.pinimg.com)
+js/decor.js           bulles qui montent derrière les panneaux et réagissent à la souris ; un clic les éclate (images chargées depuis i.pinimg.com)
 img/                  paysage, et micro du logo (Fluent Emoji de Microsoft, licence MIT)
 supabase/schema.sql   tables, règles RLS et droits
 supabase/comptes.sql  table du profil affiché (nom et photo)
