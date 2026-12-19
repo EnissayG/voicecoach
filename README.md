@@ -64,7 +64,7 @@ Mise en place dans Supabase :
 
 1. **SQL Editor** : coller `supabase/schema.sql`, puis **Run**.
 2. **Authentication > Users** : créer le compte.
-3. **Authentication > Sign In / Providers** : désactiver « Allow new users to sign up ».
+3. Facultatif : dans **Authentication > Sign In / Providers**, désactiver « Allow new users to sign up ». L'app elle-même ne crée pas de compte : elle connecte seulement ceux qui existent.
 4. **Authentication > URL Configuration** : mettre l'adresse Netlify dans **Site URL**, et l'ajouter aux **Redirect URLs** avec `http://localhost:8000/`.
 
 Le courriel intégré de Supabase envoie 2 messages par heure au maximum, seulement aux membres de l'organisation. Un projet gratuit est mis en pause après une semaine sans activité : les données restent sur l'appareil et partent quand le projet est relancé.
