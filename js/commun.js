@@ -151,7 +151,7 @@ const CV = (() => {
     </div>`;
     const b = $(".p-rec", hote), fic = $(".p-fic", hote), live = $(".p-live", hote), etatEl = $(".p-etat", hote);
     const lab = $("span", b);
-    let session = null, decompte = 0, chrono = 0, fait = false;
+    let session = null, decompte = 0, chrono = 0, fait = false, essai = 0;
     const dire = (m) => { etatEl.textContent = m; };
     const repos = () => {
       clearInterval(decompte); clearInterval(chrono); decompte = chrono = 0; session = null;
@@ -171,14 +171,19 @@ const CV = (() => {
       repos();
     }
     async function lancer() {
+      const n = ++essai; // change si on arrête pendant que le micro s'ouvre
+      let ouverte;
       lab.textContent = "Arrêter"; b.classList.add("on");
       try {
-        session = await enregistrer({ maxS, surNiveau: (m) => { $(".meter i", hote).style.width = Math.min(100, m * 140) + "%"; } });
+        ouverte = await enregistrer({ maxS, surNiveau: (m) => { $(".meter i", hote).style.width = Math.min(100, m * 140) + "%"; } });
       } catch (e) {
+        if (n !== essai) return;
         micOk = false; b.hidden = true; repos();
         dire("Micro refusé ou indisponible ici : importe plutôt un enregistrement.");
         return;
       }
+      if (n !== essai) { ouverte.arreter(); return; }
+      session = ouverte;
       live.hidden = false;
       const t0 = Date.now();
       $(".p-temps", hote).textContent = "0 s";
@@ -204,7 +209,7 @@ const CV = (() => {
     });
     $(".p-imp", hote).addEventListener("click", () => fic.click());
     fic.addEventListener("change", (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) traiter(f, f.name); });
-    return { arreter() { if (session) { const s = session; session = null; s.arreter(); } repos(); } };
+    return { arreter() { essai++; if (session) { const s = session; session = null; s.arreter(); } repos(); } };
   }
 
   // Liste de critères cochés : icône + texte (jamais la couleur seule). c = [{ ok: true|false|null, texte }]
