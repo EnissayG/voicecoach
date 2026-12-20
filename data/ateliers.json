@@ -1,0 +1,67 @@
+[
+  {
+    "id": "mots",
+    "titre": "Le mot qui tombe",
+    "resume": "Un seul mot, et ta voix qui se pose.",
+    "cible": "fin",
+    "consigne": "Dis le mot comme si tu posais un verre sur la table. Ta voix part, puis elle descend.",
+    "items": ["Non.", "Merci.", "Samedi.", "Exactement.", "D'accord.", "Bonsoir.", "Maintenant.", "Jamais.", "Absolument.", "Demain.", "Parfait.", "Attends.", "Vendredi.", "Bienvenue.", "Terminé.", "Évidemment.", "Doucement.", "Ensemble.", "Continue.", "Toujours."]
+  },
+  {
+    "id": "silences",
+    "titre": "Oser le silence",
+    "resume": "Deux phrases, et un vrai vide entre les deux.",
+    "cible": "pause",
+    "consigne": "Dis la première phrase, compte « un, deux » dans ta tête, puis continue. Le silence fait la moitié du travail.",
+    "items": ["Non. Je reste ici.", "J'ai décidé. Je pars en mars.", "C'est fini. On passe à la suite.", "Écoute-moi. C'est important.", "Je t'ai entendu. Ma réponse reste la même.", "Regarde-moi. Tout va bien.", "C'est vrai. J'ai eu tort.", "Je gagne ma vie. J'aime mon métier.", "Merci. Ça me touche beaucoup.", "On arrête ici. On reprend demain.", "J'ai fait mon choix. Il me ressemble.", "Assieds-toi. On prend le temps.", "Voici mon plan. Il tient en trois étapes.", "Je comprends. Ça change rien pour moi.", "C'est beau. J'ai les larmes aux yeux."]
+  },
+  {
+    "id": "lentement",
+    "titre": "Prendre son temps",
+    "resume": "Des phrases longues, dites sans te presser.",
+    "cible": "debit",
+    "consigne": "Parle comme si la personne prenait des notes. Si ça te semble trop lent, c'est la bonne vitesse.",
+    "items": ["Je vous explique le plan, étape par étape, et vous gardez vos questions pour la fin.", "On tourne à gauche après l'église, puis on monte la côte jusqu'à la maison rouge.", "Ce projet a commencé dans mon garage, avec deux tables et une vieille lampe.", "Le matin, j'ouvre la fenêtre, je fais du café et j'écoute la rue se réveiller.", "Mon grand-père racontait toujours la même histoire, et tout le monde la redemandait.", "Je prends le train de sept heures, je lis un chapitre, et j'arrive en ville.", "On a le temps, on a le budget, et on a les bonnes personnes autour de la table.", "La recette est simple : des tomates mûres, de l'huile d'olive et une pincée de sel.", "Je garde mon calme, je pose ma question, et j'attends la réponse jusqu'au bout.", "Chaque été, on louait un chalet au bord du lac, et le temps s'arrêtait.", "Il y a trois choses à retenir aujourd'hui, et la première est la plus importante.", "Je te raconte la version longue, car la version courte ferait peur."]
+  },
+  {
+    "id": "dernier-mot",
+    "titre": "Jusqu'au dernier mot",
+    "resume": "Garder sa force quand la phrase finit.",
+    "cible": "volume",
+    "consigne": "Lance ton dernier mot à quelqu'un de l'autre côté de la pièce. Ta voix descend, sans disparaître.",
+    "items": ["Je veux parler au responsable.", "On se retrouve devant la gare.", "J'ai besoin de votre signature.", "Le rendez-vous est confirmé.", "Je m'occupe de toute la commande.", "La réunion commence à dix heures.", "Je vous présente mon équipe.", "On ferme la porte à minuit.", "J'ai trouvé une meilleure solution.", "Le dossier est sur la table.", "Je pars en voyage au printemps.", "On a gagné la finale.", "Je connais cette ville par cœur.", "Le souper est prêt, tout le monde.", "Je vous rappelle avant la fin de la journée."]
+  },
+  {
+    "id": "chiffres",
+    "titre": "Dire un chiffre sans trembler",
+    "resume": "Prix, heures et dates, sans « environ ».",
+    "cible": "fin",
+    "consigne": "Le chiffre est une information, pas une demande. Dis-le, baisse la voix, puis tais-toi.",
+    "items": ["C'est 80 $.", "Ça coûte 1 200 $.", "Je demande 28 $ de l'heure.", "Le total est 342 $.", "Je finis à 17 h.", "On part à 6 h 30.", "Le dépôt est de 500 $.", "C'est 15 % de plus.", "Je vous attends le 3 mars.", "Mon budget est 900 $.", "La livraison coûte 12 $.", "Il reste deux places.", "Je vends ma voiture 7 800 $.", "Mon salaire visé est 62 000 $.", "J'ai 41 ans."]
+  },
+  {
+    "id": "relief",
+    "titre": "Mettre de la vie",
+    "resume": "Sortir de la voix de robot.",
+    "cible": "vie",
+    "consigne": "Choisis le mot le plus important. Monte dessus, appuie, puis laisse tout redescendre.",
+    "items": ["C'est la meilleure nouvelle de l'année.", "J'ai jamais mangé un aussi bon gâteau.", "Tu vas adorer cette histoire.", "Cette équipe est incroyable.", "Regarde ce coucher de soleil.", "J'ai attendu ce moment toute ma vie.", "Ce livre a changé ma façon de penser.", "On a réussi, enfin.", "Elle chante comme personne.", "Je suis tellement fier de toi.", "Ce café sent divinement bon.", "Quelle journée magnifique.", "Mon chien a mangé ma pantoufle gauche.", "Il neige à gros flocons ce matin.", "Vous avez fait un travail remarquable."]
+  },
+  {
+    "id": "virelangues",
+    "titre": "Délier sa langue",
+    "resume": "Des virelangues, lentement et bien articulés.",
+    "cible": "debit",
+    "consigne": "Ouvre grand la bouche et détache chaque mot. Je mesure ta vitesse, pas ta prononciation : à toi d'écouter si tout est clair.",
+    "items": ["Les chaussettes de l'archiduchesse sont-elles sèches, archi-sèches.", "Un chasseur sachant chasser doit savoir chasser sans son chien.", "Trois tortues trottaient sur un trottoir très étroit.", "Seize chaises sèchent sous ce chêne.", "Si six scies scient six cyprès, six cents scies scient six cents cyprès.", "Cinq chiens chassent six chats.", "Je veux et j'exige d'exquises excuses.", "Un dragon gradé dégrade un gradé dragon.", "Ces cerises sont si sûres qu'on ne sait pas si c'en sont.", "Poisson sans boisson est poison.", "Ton thé a-t-il ôté ta toux.", "Didon dîna, dit-on, du dos d'un dodu dindon.", "La grosse cloche sonne dans la brume du port."]
+  },
+  {
+    "id": "se-presenter",
+    "titre": "Se présenter",
+    "resume": "Ton nom, ce que tu fais, ce que tu veux.",
+    "cible": "fin",
+    "consigne": "Remplace les détails par les tiens. Une idée par phrase, et ta voix se pose à chaque point.",
+    "libre": true,
+    "items": ["Bonjour. Je m'appelle Dominique. J'habite à Montréal.", "Je travaille en cuisine. J'aime nourrir les gens.", "Je suis là pour apprendre. Je commence aujourd'hui.", "Bonjour. J'ai rendez-vous à 10 h avec madame Roy.", "Enchanté. On m'a beaucoup parlé de vous.", "Je répare des vélos. Le vôtre est entre bonnes mains.", "Je suis le parent de Léo. Je viens pour la rencontre.", "J'ai changé de métier à 35 ans. C'est ma meilleure décision.", "Bonsoir tout le monde. Je serai rapide.", "Je dirige une équipe de six personnes. On livre à temps.", "Je suis nouveau dans l'immeuble. J'habite au troisième.", "Je cherche un emploi à temps plein. Je suis disponible lundi."]
+  }
+]

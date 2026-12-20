@@ -101,6 +101,12 @@ const RoutineCalc = ((M, I) => {
   }
   const reussie = (crit) => crit.every((x) => x.ok !== false) && crit.some((x) => x.ok === true);
 
+  // Critère propre à un atelier, jugé avec les mêmes seuils que le studio.
+  function critereCible(res, cle) {
+    const p = res.phrases[res.phrases.length - 1], ok = cle === "volume" ? (p.chute === null ? null : p.chute < M.REP.chuteDb) : cle === "vie" ? res.hauteur.variabilite >= M.REP.varBasse : cle === "pause" ? false : null;
+    return { cle, ok, texte: I.critere({ cle, ok }) };
+  }
+
   // Résumé d'une prise, pour l'historique des séances.
   function resumePrise(res, extra = {}) {
     const crit = criteres(res), fin = derniereFin(res);
@@ -134,6 +140,8 @@ const RoutineCalc = ((M, I) => {
   const EX_CRIT = { fin: "fins", hauteur: "hauteur", debit: "debit", tics: "mots" };
   const moy = (l) => (l.length ? l.reduce((s, v) => s + v, 0) / l.length : null);
 
+  const conseil = (cle) => { const [titre, exercice] = cle === "pause" ? PAUSE_EX : M.EXERCICES[EX_CRIT[cle]]; return { titre, exercice }; };
+
   function bilan(session, precedente) {
     const e = (session.etapes || []).filter((x) => x.indice !== null && x.indice !== undefined);
     const fins = (session.etapes || []).filter((x) => x.direction);
@@ -156,8 +164,7 @@ const RoutineCalc = ((M, I) => {
     for (const x of session.etapes || []) for (const [k, v] of Object.entries(x.criteres || {})) if (v === false && ordre.includes(k)) echecs[k] = (echecs[k] || 0) + 1;
     const pire = Object.entries(echecs).sort((a, b) => b[1] - a[1] || ordre.indexOf(a[0]) - ordre.indexOf(b[0]))[0];
     if (pire) {
-      const ex = pire[0] === "pause" ? PAUSE_EX : M.EXERCICES[EX_CRIT[pire[0]]];
-      b.priorite = { cle: pire[0], titre: ex[0], exercice: ex[1], echecs: pire[1] };
+      b.priorite = Object.assign({ cle: pire[0] }, conseil(pire[0]), { echecs: pire[1] });
     } else b.priorite = { cle: null, titre: "Garder le cap", exercice: "Tu as tout réussi. Continue comme ça : les phrases deviendront plus difficiles." };
     return b;
   }
@@ -191,26 +198,25 @@ const RoutineCalc = ((M, I) => {
       .sort((a, b) => (a.debut || 0) - (b.debut || 0)).slice(-n)
       .map((s) => ({ date: s.date, indice: bilan(s, null).indiceMoyen }));
   }
-  function finsParCategorie(sessions) {
-    const out = {};
-    for (const s of sessions) for (const e of (s && s.etapes) || []) {
-      if (!e.categorie || !e.direction) continue;
-      const o = (out[e.categorie] = out[e.categorie] || { descend: 0, total: 0 });
-      o.total++; if (e.direction === "descend") o.descend++;
-    }
-    return CATEGORIES.filter((c) => out[c]).map((c) => ({ categorie: c, nom: NOMS_CAT[c], ...out[c], taux: out[c].descend / out[c].total }));
+  // Part de prises réussies pour chaque critère, de la plus solide à la plus fragile.
+  const FORCES = { fin: "Voix posée à la fin", pause: "Silences", hauteur: "Voix détendue", debit: "Vitesse", tics: "Mots qui portent" };
+  function forces(sessions) {
+    const o = {};
+    for (const x of sessions) for (const e of x.etapes || []) for (const [c, ok] of Object.entries(e.criteres || {})) if (FORCES[c] && ok !== null) { const f = (o[c] = o[c] || { cle: c, nom: FORCES[c], ok: 0, total: 0 }); f.total++; if (ok) f.ok++; }
+    return Object.values(o).sort((a, b) => b.ok / b.total - a.ok / a.total);
   }
 
-  return { CATEGORIES, NOMS_CAT, SEUILS, jourCle, numJour, niveaux, choisirDuJour, criteres, reussie, resumePrise, evaluerEchelle, bilan, texteBilan, serie, parSeance, finsParCategorie, nbPhrasesEcrites };
-})(typeof module !== "undefined" && typeof require !== "undefined" ? require("./analyse.js") : { FL, fr, EXERCICES }, typeof module !== "undefined" && typeof require !== "undefined" ? require("./interprete.js") : Interprete);
+  return { critereCible, forces, CATEGORIES, NOMS_CAT, SEUILS, jourCle, numJour, niveaux, choisirDuJour, criteres, reussie, resumePrise, evaluerEchelle, bilan, texteBilan, serie, parSeance, conseil, nbPhrasesEcrites };
+})(typeof module !== "undefined" && typeof require !== "undefined" ? require("./analyse.js") : { FL, fr, EXERCICES, REP }, typeof module !== "undefined" && typeof require !== "undefined" ? require("./interprete.js") : Interprete);
 
 if (typeof module !== "undefined") module.exports = RoutineCalc;
 
 // ======================= Parcours guidé =======================
 const Routine = typeof document === "undefined" ? null : (() => {
-  const { $, esc, ICONES, creerPrise, criteresHtml } = CV, { Profil, Seances } = Donnees;
+  const { $, esc, ICONES, creerPrise, criteresHtml } = CV, { Profil, Seances } = Donnees, E = Echange;
+  const { analyser, scene, bulleAutre, bulleMoi, guide, faible, brancherFaible, condense, ajouterGraphe } = E;
   const R = RoutineCalc;
-  const s = { donnees: null, cle: null, choix: null, etapes: [], i: 0, session: null, widgets: [], urls: [], echelle: {}, sons: {}, enAttente: null, graphe: true };
+  const s = { donnees: null, cle: null, choix: null, etapes: [], i: 0, session: null, widgets: [], echelle: {}, sons: {}, enAttente: null };
 
   // ---------- Stockage ----------
   const lireSessions = Seances.lire;
@@ -251,12 +257,7 @@ const Routine = typeof document === "undefined" ? null : (() => {
   const priseGardee = (cle) => ((s.session && s.session.prises) || []).find((p) => p.cle === cle && p.gardee);
   const etapeNotee = (cle) => s.session && s.session.etapes.find((x) => x.cle === cle);
 
-  async function chargerDonnees() {
-    if (s.donnees) return s.donnees;
-    const [p, sc] = await Promise.all(["data/phrases.json", "data/scenarios.json"].map((u) => fetch(u).then((r) => { if (!r.ok) throw new Error(u); return r.json(); })));
-    s.donnees = { phrases: p, scenarios: sc };
-    return s.donnees;
-  }
+  async function chargerDonnees() { return (s.donnees = await E.charger()); }
 
   // ---------- Construction des étapes ----------
   const DUREES = { echauffement: "1 min", echelle: "2 min", phrase: "4 min", scenario: "3 min", bilan: "" };
@@ -318,9 +319,7 @@ const Routine = typeof document === "undefined" ? null : (() => {
     finirAttente();
     s.widgets.forEach((w) => w.arreter());
     s.widgets = [];
-    const anciennes = s.urls; // libérées un peu plus tard : un lecteur tout juste créé peut encore s'en servir
-    setTimeout(() => anciennes.forEach((u) => URL.revokeObjectURL(u)), 2000);
-    s.urls = [];
+    E.libererSons();
     const et = s.etapes[s.i], el = $("#routineCorps"), n = s.etapes.length;
     const fait = etapeNotee(et.cle);
     el.innerHTML = `<div class="calib-tete"><h2 tabindex="-1">Routine du jour</h2><button type="button" class="discret" data-act="fermer">Fermer</button></div>
@@ -344,65 +343,9 @@ const Routine = typeof document === "undefined" ? null : (() => {
   }
   const marquerFait = () => { const b = $('#routineCorps [data-act="suiv"]'); if (b) { b.textContent = "Étape suivante"; b.classList.add("main"); } };
 
-  const analyser = (canaux, sr, texte) => {
-    const p = Profil.lire();
-    return analyserSignal(canaux, sr, { texte, refHz: p ? p.refHz : undefined, refArt: p && p.refArt ? p.refArt : undefined });
-  };
-  // Ce qu'on entend, en clair : score, impression, points réussis ou à reprendre. Les chiffres sont dans le bilan à copier.
-  function condense(res, blob, { suite = true } = {}) {
-    const crit = R.criteres(res), ok = R.reussie(crit), im = Interprete.impression(crit), i = res.score.indice;
-    const url = URL.createObjectURL(blob); s.urls.push(url);
-    return `<div class="condense">
-        <div class="indice-mini num" aria-label="Score ${i ?? "non calculé"} sur 100">${i ?? "–"}<small>/100</small><span class="niveau">${Interprete.niveau(i)}</span></div>
-        <div><p class="impression">${esc(im.titre)}</p>
-        <audio controls preload="none" src="${url}"></audio></div>
-      </div>
-      ${criteresHtml(crit)}
-      ${suite ? `<p class="verdict-etape">${ok ? ICONES.ok + "<span><strong>Réussi !</strong> Refais-la ou passe à la suite.</span>" : ICONES.moyen + `<span><strong>Essaie ça :</strong> ${esc(im.conseil)}</span>`}</p>` : ""}`;
-  }
-  // Même graphique que dans le studio, sous l'analyse condensée. Plié ou déplié : le choix vaut pour les prises suivantes.
-  function ajouterGraphe(zone, res) {
-    const d = document.createElement("div");
-    d.className = "graphe";
-    d.innerHTML = '<button type="button" class="discret"></button><div></div>';
-    zone.append(d);
-    const b = d.firstChild, hote = d.lastChild;
-    const montrer = (v) => { hote.hidden = !v; b.setAttribute("aria-expanded", String(v)); b.textContent = v ? "Masquer le graphique" : "Afficher le graphique"; };
-    montrer(s.graphe);
-    Graphique.creer(hote, res);
-    b.addEventListener("click", () => montrer(s.graphe = hote.hidden));
-  }
-  // ---------- Conversation : à gauche ce qu'on te dit, à droite ce que tu dis ; les conseils restent en dehors des bulles ----------
-  const scene = (t) => (t ? `<p class="scene">${esc(t)}</p>` : "");
-  // « (Elle soupire.) Laisse faire. » : la parenthèse raconte la scène, le reste est dit.
-  function bulleAutre(qui, texte) {
-    const m = texte.match(/^\s*(?:\(([^)]*)\))?\s*([^(]*)(?:\(([^)]*)\))?\s*$/) || [null, "", texte, ""];
-    return scene(m[1]) + (m[2].trim() ? `<div class="rep eux"><p class="qui">${esc(qui)}</p><p class="dit">${esc(m[2].trim())}</p></div>` : "") + scene(m[3]);
-  }
-  // Repères dans ta phrase : le silence après la décision, et le dernier mot où la voix descend.
-  function marquer(t) {
-    const m = t.match(/^([^.!?…]+[.!?…]+)\s+(.+)$/), fin = m ? m[2] : t;
-    const d = fin.match(/^(.*?)((?:\d[\d\s]*)?\S+?)([\s.!?…]*)$/);
-    return (m ? `${esc(m[1])} <i class="silence" role="img" aria-label="(silence)"></i> ` : "") + `${esc(d[1])}<b class="baisse">${esc(d[2] + d[3].trimEnd())}</b>`;
-  }
-  const bulleMoi = (texte, { titre = "Toi, à voix haute", marques = true } = {}) => `<div class="rep moi"><p class="qui">${titre}</p><p class="dit modele">${marques ? marquer(texte) : esc(texte)}</p></div>`;
-  const guide = (texte, conseil, plus = "") => `<div class="guide"><p class="guide-titre">Comment le dire</p>
-      <p class="reperes">${/[.!?…]\s+\S/.test(texte) ? '<span><i class="silence"></i> une seconde de silence</span>' : ""}<span><b class="baisse">mot</b> ta voix descend</span></p>
-      <p>${esc(conseil)}</p>${plus}</div>`;
-  const faible = (p) => `<button type="button" class="discret" data-faible aria-expanded="false">Voir ce qu'il vaut mieux éviter</button>
-      <p class="faible" hidden>${esc(p.version_faible)}</p>`;
   const blocPhrase = (p) => `<div class="echange">${bulleAutre("On te dit", p.contexte)}${bulleMoi(p.phrase)}</div>
       <div class="hote-prise"></div><div class="res-prise"></div>
-      ${guide(p.phrase, p.objectif, faible(p))}`;
-  function brancherFaible(zone) {
-    const b = zone.querySelector("[data-faible]");
-    if (!b) return;
-    b.addEventListener("click", () => {
-      const f = zone.querySelector(".faible"), ouvert = f.hidden;
-      f.hidden = !ouvert; b.setAttribute("aria-expanded", String(ouvert));
-      b.textContent = ouvert ? "Cacher" : "Voir ce qu'il vaut mieux éviter";
-    });
-  }
+      ${guide(p.phrase, p.objectif, faible(p.version_faible))}`;
   function priseSimple(zone, et, texteFn, extra, meta) {
     const hote = zone.querySelector(".hote-prise"), out = zone.querySelector(".res-prise");
     s.widgets.push(creerPrise(hote, {
@@ -421,7 +364,7 @@ const Routine = typeof document === "undefined" ? null : (() => {
       noterEtape(et.cle, r);
       Seances.noterPrise(s.session, et.cle, r, texte);
       marquerFait();
-      if (!ts) out.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+      if (!ts) { if (r.reussie) E.feter(out); E.viser(out); }
     }
     return traiter;
   }
@@ -458,6 +401,7 @@ const Routine = typeof document === "undefined" ? null : (() => {
         zone.querySelector(".res-prise").innerHTML = criteresHtml([{ ok: ev.ok, texte: ev.texte }]) +
           `<p class="verdict-etape">${ok ? ICONES.ok + "<span><strong>Réussi !</strong></span>" : ICONES.moyen + "<span>Presque. Refais la version affirmée.</span>"}</p>`;
         noterEtape(et.cle, Object.assign({}, a, { type: "echelle", criteres: crit, reussie: ok, prises: { question: res3.question, plate: res3.plate, affirmee: res3.affirmee }, categorie: et.phrase.categorie, niveau: et.phrase.niveau, phraseId: et.phrase.id }));
+        if (ok) E.feter(zone.querySelector(".res-prise"));
         marquerFait();
       }
     };
@@ -538,14 +482,15 @@ const Routine = typeof document === "undefined" ? null : (() => {
       ${b.precedent ? "" : '<p class="hint">C\'est ta première séance. La prochaine fois, je compare.</p>'}
       <h3 style="margin-top:16px">À travailler demain</h3>
       <div class="prio-bilan"><h3>${esc(b.priorite.titre)}</h3><p>${esc(b.priorite.exercice)}</p></div>
-      <div class="row copie-actions" style="margin-top:12px"><button type="button" id="copierBilan">Copier le bilan court</button><button type="button" class="main" id="copierDetail">Copier le bilan détaillé</button><button type="button" class="partager" hidden>Partager</button></div>
-      <p class="hint">Les chiffres exacts sont dans le bilan copié.</p>
+      <div class="row copie-actions" style="margin-top:12px"><button type="button" id="copierBilan">Copier le bilan court</button><button type="button" class="main" id="copierDetail">Copier le bilan détaillé</button><button type="button" id="pdfBilan">Rapport PDF</button><button type="button" class="partager" hidden>Partager</button></div>
+      <p class="hint">Les chiffres exacts sont dans le bilan copié et dans le PDF.</p>
       ${PIED_COPIE}`
       : '<p>Je ne t\'ai pas encore entendu. Reviens en arrière et enregistre une phrase.</p>'}`;
     if (b.nbPrises) {
       brancherCopie(zone, zone.querySelector("#copierBilan"), () => txt);
       brancherCopie(zone, zone.querySelector("#copierDetail"), () => BilanDetail.texteDetaille(s.session, prec));
       brancherPartage(zone, () => BilanDetail.texteDetaille(s.session, prec));
+      Rapport.brancher(zone.querySelector("#pdfBilan"), () => Rapport.seance(s.session, prec));
     }
   }
 
@@ -576,7 +521,6 @@ const Routine = typeof document === "undefined" ? null : (() => {
   }
 
   // ---------- Progression ----------
-  const dateCourte = (cle) => { const [a, m, j] = cle.split("-").map(Number); return new Date(a, m - 1, j).toLocaleDateString("fr-CA", { day: "numeric", month: "short" }); };
   // Accueil : la série, les sept derniers jours et la priorité du dernier bilan.
   function rendreAccueil() {
     const ses = lireSessions().filter((x) => (x.etapes || []).length), faits = new Set(ses.map((x) => x.date)), auj = R.jourCle(), n = R.serie(ses, auj);
@@ -585,62 +529,16 @@ const Routine = typeof document === "undefined" ? null : (() => {
       <p class="sub">${faits.has(auj) ? "C'est fait pour aujourd'hui. À demain !" : n ? "Une routine aujourd'hui et ta série continue." : "10 minutes : tu t'échauffes, tu dis cinq phrases, tu joues une scène, et tu vois ton score."}</p>
       ${ses.length ? `<ol class="semaine" aria-label="${jours.filter((j) => faits.has(j.cle)).length} jours sur les 7 derniers">${jours.map((j) => `<li class="${faits.has(j.cle) ? "fait" : ""}${j.cle === auj ? " auj" : ""}" aria-hidden="true"><i>${faits.has(j.cle) ? "✓" : ""}</i>${j.nom}</li>`).join("")}</ol>` : ""}`;
     const dernier = ses.filter(aIndice).pop(), pr = dernier && R.bilan(dernier, null).priorite;
-    $("#prioriteAccueil").innerHTML = pr ? `<div class="prio-bilan"><h3>${esc(pr.titre)}</h3><p>${esc(pr.exercice)}</p></div>` : '<p class="muted">Fais ta première routine, et je te dirai quoi travailler.</p>';
+    $("#prioriteAccueil").innerHTML = pr ? `<div class="prio-bilan"><h3>${esc(pr.titre)}</h3><p>${esc(pr.exercice)}</p>${Exercices.REMEDE[pr.cle] ? `<button type="button" class="pratiquer" data-ex="${Exercices.REMEDE[pr.cle]}">M'exercer là-dessus</button>` : ""}</div>` : '<p class="muted">Fais ta première routine, et je te dirai quoi travailler.</p>';
   }
-  function rendreProgression() {
-    const el = $("#progression"), ses = lireSessions(), auj = R.jourCle();
-    if (!ses.some((x) => (x.etapes || []).length)) {
-      el.innerHTML = '<p class="muted">Rien encore. Après ta première routine, tu verras ici ta série et tes scores.</p>';
-      return;
-    }
-    const ouverte = !!el.querySelector(".seances[open]"); // la liste reste ouverte quand la progression se met à jour
-    const passees = ses.filter((x) => (x.etapes || []).length).slice(-30).reverse();
-    const n = R.serie(ses, auj), barres = R.parSeance(ses, 14), cats = R.finsParCategorie(ses);
-    const faiteAuj = ses.some((x) => x.date === auj && (x.etapes || []).length);
-    el.innerHTML = `<div class="grid">
-      <div>
-        <p class="serie"><span class="num">${n}</span> jour${n > 1 ? "s" : ""} de suite</p>
-        <p class="hint">${n ? (faiteAuj ? "C'est fait pour aujourd'hui. À demain !" : "Une routine aujourd'hui et ta série continue.") : "Une routine aujourd'hui et ta série démarre."}</p>
-        <h3 style="margin-top:18px">Ton score, séance par séance</h3>
-        <p class="hint">Les ${barres.length} dernière${barres.length > 1 ? "s" : ""} séance${barres.length > 1 ? "s" : ""}, sur 100.</p>
-        <ol class="barres" aria-label="Score moyen par séance">
-          ${barres.map((b, i) => `<li tabindex="0" aria-label="${esc(dateCourte(b.date))} : ${b.indice ?? "n/d"} sur 100">
-            <span class="b-zone"><i style="height:${Math.max(2, b.indice || 0)}%"></i>${i === barres.length - 1 ? `<span class="b-val num">${b.indice ?? "–"}</span>` : ""}</span>
-            <span class="b-tip" aria-hidden="true">${esc(dateCourte(b.date))} · ${b.indice ?? "n/d"}/100</span>
-            <span class="b-date" aria-hidden="true">${i === 0 || i === barres.length - 1 ? esc(dateCourte(b.date)) : ""}</span>
-          </li>`).join("")}
-        </ol>
-      </div>
-      <div>
-        <h3>Là où tu sonnes solide</h3>
-        <p class="hint">Combien de fois ta voix se pose à la fin, selon la situation.</p>
-        ${cats.length ? cats.map((c) => `<div class="histo-row cat-row"><span>${esc(c.nom)}</span><span class="bar"><i style="width:${Math.max(2, Math.round(100 * c.taux))}%"></i></span><span class="n">${Math.round(100 * c.taux)} %</span><span class="muted cat-n">${c.descend} sur ${c.total}</span></div>`).join("") : '<p class="muted">Pas encore de données.</p>'}
-      </div>
-    </div>
-    <details class="seances"${ouverte ? " open" : ""}><summary>Séances passées (${passees.length})</summary>
-      ${passees.map((x) => `<div class="seance" data-id="${esc(x.id)}">
-        <p><strong>${esc(dateCourte(x.date))}</strong> <span class="muted">${x.debut ? new Date(x.debut).toLocaleTimeString("fr-CA", { hour: "2-digit", minute: "2-digit" }) + " · " : ""}score ${R.bilan(x, null).indiceMoyen ?? "n/d"}/100${x.termine ? "" : " · non terminée"}</span></p>
-        ${BilanDetail.disponible(x) ? `<div class="row"><button type="button" class="detail">Copier le bilan détaillé</button><button type="button" class="partager" hidden>Partager</button></div>${PIED_COPIE}` : `<p class="hint">${BilanDetail.INDISPONIBLE}</p>`}
-      </div>`).join("")}
-    </details>`;
-    el.querySelectorAll(".seance").forEach((z, k) => {
-      const b = z.querySelector(".detail");
-      if (!b) return;
-      const texte = () => BilanDetail.texteDetaille(passees[k], precedente(passees[k]));
-      brancherCopie(z, b, texte);
-      brancherPartage(z, texte);
-    });
-  }
-
   function init() {
     $("#lancerRoutine").addEventListener("click", () => demarrer());
     document.addEventListener("cv:profil", (e) => surProfil(e.detail));
     majLanceur();
-    rendreProgression();
     rendreAccueil();
-    document.addEventListener("cv:routine", () => { rendreProgression(); rendreAccueil(); majLanceur(); });
+    document.addEventListener("cv:routine", () => { rendreAccueil(); majLanceur(); });
   }
-  return { init, demarrer, lireSessions };
+  return { init, demarrer, lireSessions, precedente, brancherCopie, brancherPartage, PIED_COPIE };
 })();
 
-if (Routine) Routine.init();
+if (Routine) document.addEventListener("DOMContentLoaded", Routine.init); // exercices.js et rapport.js sont chargés après

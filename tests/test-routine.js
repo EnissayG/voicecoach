@@ -108,9 +108,6 @@ console.log("\nBilan et progression");
   ok(R.serie(sessions, "2026-12-16") === 4, "série de 4 jours");
   ok(R.serie(sessions, "2026-12-17") === 4, "la série tient tant que la journée n'est pas finie");
   ok(R.serie(sessions, "2026-12-18") === 0, "un jour manqué remet la série à 0");
-  const f = R.finsParCategorie([prec, se]);
-  const fp = f.find((x) => x.categorie === "prix");
-  ok(fp.descend === 1 && fp.total === 2, "taux de fins ↘ par catégorie");
   ok(R.parSeance([prec, se]).map((x) => x.indice).join() === "65,80", "indice moyen par séance");
 }
 

@@ -1,0 +1,23 @@
+// Tableau de bord de la page Progrès : calculs. Lancer : node tests/test-tableau.js
+"use strict";
+const T = require("../js/tableau.js");
+let echecs = 0;
+const ok = (c, m) => { console.log((c ? "  ok   " : "  ÉCHEC ") + m); if (!c) echecs++; };
+const jour = (j, h = 10) => new Date(2026, 11, j, h).getTime();
+const se = { id: 1, date: "2026-12-18", debut: jour(18), termine: true, etapes: [{ ts: jour(18), indice: 60, texte: "Non.", categorie: "prix", criteres: { fin: true, pause: null }, priorites: ["debit"] }, { ts: jour(18, 11), indice: null, criteres: {} }] };
+const an = (j, indice, plus = {}) => Object.assign({ ts: jour(j, 12), indice, fins: "1/2", ecartSt: 0.5, debit: 4, phrase: "Oui.", priorites: [] }, plus);
+const l = T.prises([se], [an(19, 90, { ex: "Dire non", cat: "dire-non" }), an(19, 70, { ts: jour(19, 13), ex: "Dire non" }), an(10, 40)]);
+ok(l.length === 4 && l[0].indice === 40 && l[3].indice === 70, "prises réunies, triées, sans celles qui n'ont pas de score");
+ok(l[0].crit.fin === false && l[0].crit.hauteur && l[0].crit.debit && !("pause" in l[0].crit), "critères d'une analyse, sans inventer le silence");
+const p = T.periode(l, 7, "2026-12-19");
+ok(p.ici.length === 3 && p.avant.length === 1, "7 jours et les 7 d'avant");
+ok(T.periode(l, 0, "2026-12-19").ici.length === 4, "tout");
+ok(JSON.stringify(T.points(l).map((x) => x.indice)) === "[40,60,80]", "un point par jour");
+ok(T.points([...l, an(1, 50, { ts: new Date(2026, 7, 1).getTime() })].map((x) => (x.jour ? x : T.prises([], [x])[0])).sort((a, b) => a.ts - b.ts))[0].semaine, "par semaine après 60 jours");
+const c = T.criteres(p.ici, p.avant);
+ok(c.find((x) => x.cle === "fin").taux === 33 && c.every((x) => x.ecart === null) && !c.some((x) => x.cle === "pause"), "taux ; pas d'écart avec trop peu de prises");
+const j = T.journal(l);
+ok(j.map((x) => x.jour).join() === "2026-12-19,2026-12-18,2026-12-10" && j[0].blocs.length === 1 && j[0].blocs[0].prises.length === 2 && j[0].indice === 80, "journal : jours récents d'abord, série regroupée");
+ok(T.situations(l).find((x) => x.cat === "prix").indice === 60, "score par situation");
+console.log(echecs ? `\n${echecs} échec(s).` : "\nTous les tests passent.");
+process.exit(echecs ? 1 : 0);

@@ -13,8 +13,10 @@ Le son ne quitte jamais l'appareil. Il n'y a ni serveur à gérer ni étape de b
   - la vitesse reste sous 5,5 syllabes par seconde ;
   - la pause après la décision dure au moins 0,7 s ;
   - aucun tic.
+- **Exercices** : la pratique libre, sans toucher à la routine ni à la série de jours. Dix ateliers (un seul point à la fois : fin de phrase, silence, vitesse, volume, relief…), neuf thèmes de conversation et trente scènes. Une série compte huit phrases, celles qui restent à réussir d'abord. Les scores vont dans l'historique ; les exercices réussis restent sur l'appareil.
+- **Rapport PDF** : pour une séance, une prise du studio ou l'ensemble des progrès. Il est fabriqué dans le navigateur, rien n'est envoyé.
 - **Studio** : tu enregistres au micro ou tu importes un mémo vocal (m4a, wav, mp3…), puis tu obtiens une explication en mots simples, le graphique de ta voix, tes priorités, l'historique et le bouton « Copier le rapport ».
-- **Progression** : ta série de jours consécutifs, ton indice moyen par séance (sur les 14 dernières) et ton taux de fins ↘ par catégorie.
+- **Progrès** : un tableau de bord sur 7 jours, 30 jours ou tout (score moyen, évolution, critères maîtrisés, score par situation, quoi travailler en premier), puis un journal par jour qui réunit la routine, les exercices et le studio.
 
 Les phrases du jour restent les mêmes toute la journée : elles sont tirées au sort à partir de la date. Les catégories changent d'un jour à l'autre. Dans chaque catégorie, le niveau monte quand tu réussis au moins 2 des 3 dernières phrases, dont la dernière. Il redescend après deux échecs de suite.
 
@@ -28,13 +30,17 @@ js/analyse.js         moteur d'analyse (YIN, fins de phrases, débit, tics, indi
 js/interprete.js      résultats en mots de tous les jours (écran et début des rapports) ; sans DOM
 js/donnees.js         stockage local, file d'envoi, conversions vers les tables Supabase
 js/commun.js          enregistrement au micro, décodage, widget de prise
-js/pages.js           pages Aujourd'hui, Studio, Progrès et Profil, et plein écran (routine, calibration)
+js/pages.js           pages Aujourd'hui, Exercices, Studio, Progrès et Profil, et plein écran (routine, calibration, exercice)
 js/intro.js           transitions avec la mascotte : arrivée, routine, calibration, bilan
 js/graphique.js       graphique d'une prise (volume, hauteur, fins de phrases), pour le studio et la routine
+js/echange.js         bulles de conversation et retour visuel d'une prise, partagés par la routine et les exercices
 js/app.js             studio, historique, rapport ; intégration à Claude
 js/calibration.js     calibration guidée (calculs purs + interface)
 js/bilan.js           bilan détaillé : mesures de chaque prise et texte à copier (calculs purs)
 js/routine.js         routine du jour et progression (calculs purs + interface)
+js/exercices.js       page Exercices et séries de pratique libre
+js/rapport.js         rapports PDF
+js/tableau.js         page Progrès : tableau de bord et journal (calculs purs + interface)
 js/config.js          URL et clé publique du projet Supabase
 js/synchro.js         envoi et réception avec Supabase
 js/compte.js          connexion, photo, nom et mot de passe
@@ -43,6 +49,8 @@ img/                  paysage, mascotte et icônes du site
 supabase/schema.sql   tables, règles RLS et droits
 supabase/comptes.sql  table du profil affiché (nom et photo)
 vendor/supabase.js    supabase-js 2.120.1, hébergé avec le site (licence MIT)
+vendor/jspdf.umd.min.js  jsPDF 4.2.1, chargé au premier rapport PDF (licence MIT)
+data/ateliers.json    ateliers de la page Exercices
 data/phrases.json     banque de phrases
 data/scenarios.json   scénarios en quatre répliques
 fonts/                police M PLUS Rounded 1c (licence OFL), hébergée avec le site
@@ -56,7 +64,8 @@ Données gardées dans le `localStorage` du navigateur :
 | `coach-voix-profil-v1` | voix posée : `refHz`, `p10Hz`, `p90Hz`, `refArt`, `date`, `prises`, étendue (`graveHz`, `aiguHz`, `etendueSt`, `positionPct`) |
 | `coach-voix-calibrations-v1` | historique des calibrations |
 | `coach-voix-routines-v1` | séances : date, étapes, indices, critères réussis ; pour les 30 dernières, le détail de chaque prise (`prises`), jamais le son |
-| `coach-voix-v1` | historique des analyses du studio |
+| `coach-voix-v1` | historique des analyses du studio et des exercices |
+| `coach-voix-exercices-v1` | meilleur score de chaque exercice (non synchronisé) |
 | `coach-voix-envoi-v1` | changements qui attendent d'être envoyés à Supabase |
 | `coach-voix-sync-v1` | compte lié à cet appareil et date de la dernière réception |
 | `coach-voix-theme-v1` | mode choisi avec le bouton : `light` ou `dark` |
@@ -104,6 +113,7 @@ node tests/test-calibration.js   # référence à ±2 Hz sur des voix synthétiq
 node tests/test-routine.js       # choix du jour, niveaux, critères, bilan, progression
 node tests/test-bilan.js         # bilan détaillé d'une séance factice, aucune valeur inventée (--voir pour le lire)
 node tests/test-analyse.js       # détection des tics dans le texte
+node tests/test-tableau.js       # tableau de bord et journal de la page Progrès
 node tests/test-donnees.js       # import, fusion des séances, changement de compte
 ```
 

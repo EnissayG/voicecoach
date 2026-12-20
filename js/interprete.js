@@ -1,7 +1,7 @@
 // Les résultats en mots de tous les jours : ce qu'on entend, et quoi faire ensuite. Calculs purs, sans DOM.
 // Les chiffres (demi-tons, syllabes par seconde, décibels) restent dans les rapports à copier.
 const Interprete = ((A) => {
-  const ORDRE = ["fin", "pause", "hauteur", "debit", "tics", "volume", "echelle"];
+  const ORDRE = ["fin", "pause", "hauteur", "debit", "tics", "volume", "vie", "echelle"];
 
   const niveau = (i) => (i === null || i === undefined ? "Pas de score" : i >= 85 ? "Solide" : i >= 70 ? "Bien" : i >= 50 ? "Ça vient" : "À reprendre");
 
@@ -14,6 +14,7 @@ const Interprete = ((A) => {
     debit: (x) => (x.ok ? "Tu ne te presses pas : on te suit facilement." : "Tu parles vite : on dirait que tu veux en finir."),
     tics: (x) => (x.ok === null ? "Écris ce que tu as dit, et je chercherai les mots de trop." : x.ok ? "Aucun mot de trop dans ton texte." : `Des mots enlèvent du poids à ta phrase${x.mots && x.mots.length ? " : " + x.mots.map((m) => `« ${m} »`).join(", ") : ""}.`),
     volume: (x) => (x.ok === null ? "Phrase trop courte pour juger ton dernier mot." : x.ok ? "On t'entend bien jusqu'au dernier mot." : "Ton dernier mot s'éteint : on risque de le manquer."),
+    vie: (x) => (x.ok ? "Ta voix bouge : on a envie d'écouter." : "Ta voix reste toujours au même endroit : ça sonne un peu robot."),
     echelle: (x) => (x.ok ? "Ta version affirmée est bien celle qui se pose le plus." : "Ta version affirmée doit être celle où ta voix se pose le plus."),
   };
   const critere = (x) => CRITERES[x.cle](x);
@@ -26,6 +27,7 @@ const Interprete = ((A) => {
     debit: () => "On dirait que tu veux en finir.",
     tics: () => "Tes mots enlèvent du poids à ta décision.",
     volume: () => "Ça part bien, puis ta voix s'efface.",
+    vie: () => "On dirait que tu lis une liste.",
     echelle: () => "Les trois versions se ressemblent encore trop.",
   };
   const CONSEIL = {
@@ -35,6 +37,7 @@ const Interprete = ((A) => {
     debit: "Ralentis, même si ça te semble trop lent.",
     tics: "Coupe ces mots et dis juste ta décision.",
     volume: "Garde la même force jusqu'au dernier mot.",
+    vie: "Choisis un mot, monte franchement dessus, puis redescends.",
     echelle: "Exagère : monte franchement sur la question, baisse franchement sur l'affirmée.",
   };
   const premierRate = (crit) => ORDRE.map((c) => crit.find((x) => x.cle === c && x.ok === false)).find(Boolean) || null;

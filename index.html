@@ -33,6 +33,7 @@
   <span class="eau-menu" aria-hidden="true"><i></i><i></i></span>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="fusion"><feGaussianBlur in="SourceGraphic" stdDeviation="7"/><feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -9"/></filter></svg>
   <a href="#accueil" data-aller="accueil"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1Z"/></svg><span>Aujourd'hui</span></a>
+  <a href="#exercices" data-aller="exercices"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h11v8H9l-3 3v-3H4ZM18 9h2v8h-2v3l-3-3h-4"/></svg><span>Exercices</span></a>
   <a href="#studio" data-aller="studio"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/></svg><span>Studio</span></a>
   <a href="#progres" data-aller="progres"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v16h16M8 15l4-5 3 3 5-7"/></svg><span>Progrès</span></a>
 </nav>
@@ -61,9 +62,14 @@
   <div class="wrap">
     <h2 id="titrePriorite">À travailler en premier</h2>
     <div id="prioriteAccueil"></div>
-    <p class="lien-studio">Une phrase en tête&nbsp;? <a href="#studio" data-aller="studio">Teste-la au studio</a></p>
+    <p class="lien-studio">Envie d'autre chose&nbsp;? <a href="#exercices" data-aller="exercices">Choisis un exercice</a> ou <a href="#studio" data-aller="studio">teste ta propre phrase</a>.</p>
   </div>
 </section>
+</div>
+
+<div class="page" data-page="exercices" hidden>
+<section class="band titre"><div class="wrap tete-ex"><div><h2 tabindex="-1">Exercices</h2><p class="sub">Pratique ce que tu veux, quand tu veux. Ta routine du jour ne bouge pas.</p></div><button id="auHasard" type="button" class="main grand">Surprends-moi</button></div></section>
+<div class="band"><div id="exercicesListe" class="liste-ex"></div></div>
 </div>
 
 <div class="page" data-page="studio" hidden>
@@ -119,6 +125,7 @@
     <div class="wrap grid">
       <div>
         <h2>En bref</h2>
+        <div id="maFin"></div>
         <ul class="lignes" id="lignes"></ul>
         <div class="row" style="margin-top:16px">
           <button id="calibrer" type="button">Utiliser comme voix posée</button>
@@ -148,6 +155,7 @@
         <button id="coacher" class="main" type="button" hidden>Demander le coaching à Claude</button>
         <button id="ecouter" type="button" hidden>Écouter</button>
         <button id="copier" type="button">Copier le rapport</button>
+        <button id="pdfStudio" type="button">Rapport PDF</button>
       </div>
       <p class="hint" id="coachHint" style="margin-top:10px">Le rapport contient l'explication et tous les chiffres. Colle-le dans ta conversation avec Claude, il te dira quoi faire ensuite.</p>
       <div class="coach" id="coach" hidden></div>
@@ -167,7 +175,8 @@
 
 <section class="band">
   <div class="wrap">
-    <h2>Historique</h2>
+    <h2>Ton journal</h2>
+    <p class="hint">Jour par jour. Dans chaque bloc, ce qui est à reprendre vient en premier.</p>
     <p class="hint" id="histoEtat"></p>
     <div id="histo"></div>
     <p class="note" style="margin-top:20px">Compare-toi à toi-même, avec le même micro et dans la même pièce. Monter avant une virgule, c'est normal&nbsp;: c'est la toute fin qui doit descendre.</p>
@@ -227,13 +236,17 @@
 </section>
 </div>
 
-<!-- Plein écran, sans menu : calibration et routine -->
+<!-- Plein écran, sans menu : calibration, routine et exercices -->
 <section id="calib" class="band calib" aria-label="Calibration de la voix posée" hidden>
   <div class="wrap card" id="calibCorps"></div>
 </section>
 
 <section id="routine" class="band calib" aria-label="Routine du jour" hidden>
   <div class="wrap card" id="routineCorps"></div>
+</section>
+
+<section id="exercice" class="band calib" aria-label="Exercice" hidden>
+  <div class="wrap card" id="exerciceCorps"></div>
 </section>
 </main>
 
@@ -243,10 +256,14 @@
 <script src="js/donnees.js"></script>
 <script src="js/commun.js"></script>
 <script src="js/graphique.js"></script>
+<script src="js/echange.js"></script>
 <script src="js/app.js"></script>
 <script src="js/calibration.js"></script>
 <script src="js/bilan.js"></script>
 <script src="js/routine.js"></script>
+<script src="js/exercices.js"></script>
+<script src="js/rapport.js"></script>
+<script src="js/tableau.js"></script>
 <script src="js/config.js"></script>
 <script src="js/synchro.js"></script>
 <script src="js/compte.js"></script>

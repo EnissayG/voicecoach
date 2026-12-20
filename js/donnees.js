@@ -4,9 +4,9 @@
 const Donnees = (() => {
   const CLES = {
     profil: "coach-voix-profil-v1", calibrations: "coach-voix-calibrations-v1",
-    analyses: "coach-voix-v1", seances: "coach-voix-routines-v1",
+    analyses: "coach-voix-v1", seances: "coach-voix-routines-v1", exercices: "coach-voix-exercices-v1",
   };
-  const MAX = { calibrations: 50, analyses: 100, seances: 200, details: 30 };
+  const MAX = { calibrations: 50, analyses: 300, seances: 200, details: 30 };
   const lire = (cle, defaut) => {
     try { const v = JSON.parse(localStorage.getItem(cle)); return v === null || v === undefined ? defaut : v; } catch (e) { return defaut; }
   };
@@ -113,6 +113,12 @@ const Donnees = (() => {
     },
   };
 
+  // ---------- Exercices libres : { identifiant: { score, ok } }, le meilleur score de chacun. Reste sur cet appareil. ----------
+  const Progres = {
+    lire: () => lire(CLES.exercices, {}),
+    noter(id, score, ok) { const p = Progres.lire(), a = p[id] || {}; p[id] = { score: Math.max(score, a.score || 0), ok: !!(ok || a.ok) }; ecrire(CLES.exercices, p); },
+  };
+
   // ---------- Séances de la routine : { id, date, debut, fin, termine, etapes, prises, voix, calibration } ----------
   const Seances = {
     lire: () => liste(lire(CLES.seances, [])).filter((x) => x.date),
@@ -197,7 +203,7 @@ const Donnees = (() => {
       } else if (attend) continue;
       else if (table === "analyses") {
         const a = deLigne.analyses(l), ici = Analyses.lire().find((x) => x.ts === a.ts);
-        Analyses.ranger(Object.assign(a, ici && ici.nom ? { nom: ici.nom } : {})); // le nom du fichier importé n'est jamais envoyé
+        Analyses.ranger(Object.assign(a, ici ? Object.fromEntries(["nom", "ex", "cat"].filter((k) => ici[k]).map((k) => [k, ici[k]])) : {})); // jamais envoyés : nom du fichier importé, exercice et situation
       } else if (table === "calibrations") Profil.rangerCalibration(deLigne.calibrations(l));
       else {
         const p = l.ref_hz === null ? null : deLigne.profils(l);
@@ -245,7 +251,7 @@ const Donnees = (() => {
   }
   if (lire(FILE, null) === null) importerExistant();
 
-  return { CLES, Analyses, Seances, Profil, File, Sync, recevoir, dateAnalyse };
+  return { CLES, Progres, Analyses, Seances, Profil, File, Sync, recevoir, dateAnalyse };
 })();
 
 if (typeof module !== "undefined") module.exports = Donnees;

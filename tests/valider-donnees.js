@@ -1,4 +1,4 @@
-// Valide data/phrases.json et data/scenarios.json.
+// Valide data/phrases.json, data/scenarios.json et data/ateliers.json.
 // Lancer : node tests/valider-donnees.js
 "use strict";
 const fs = require("fs"), path = require("path");
@@ -27,7 +27,7 @@ function verifierModele(ou, txt) {
 // ---------- Phrases ----------
 const phrases = lireJson("phrases.json");
 if (!Array.isArray(phrases)) err("phrases.json", "doit être un tableau");
-if (phrases.length < 120) err("phrases.json", `${phrases.length} phrases (au moins 120)`);
+if (phrases.length < 250) err("phrases.json", `${phrases.length} phrases (au moins 250)`);
 const ids = new Set(), parCat = {}, parNiv = {};
 for (const [i, p] of phrases.entries()) {
   const ou = `phrases[${i}] ${p.id || "?"}`;
@@ -49,14 +49,14 @@ for (const [i, p] of phrases.entries()) {
 }
 for (const c of CATEGORIES) {
   const n = parCat[c] || 0;
-  if (n < 12 || n > 15) err("phrases.json", `catégorie ${c} : ${n} phrases (12 à 15)`);
+  if (n < 25) err("phrases.json", `catégorie ${c} : ${n} phrases (au moins 25)`);
   for (const niv of [1, 2, 3]) if (!parNiv[c + ":" + niv]) err("phrases.json", `catégorie ${c} : aucune phrase de niveau ${niv}`);
 }
 
 // ---------- Scénarios ----------
 const scenarios = lireJson("scenarios.json");
 if (!Array.isArray(scenarios)) err("scenarios.json", "doit être un tableau");
-if (scenarios.length !== 15) err("scenarios.json", `${scenarios.length} scénarios (15 attendus)`);
+if (scenarios.length < 30) err("scenarios.json", `${scenarios.length} scénarios (au moins 30)`);
 const sids = new Set();
 for (const [i, s] of scenarios.entries()) {
   const ou = `scenarios[${i}] ${s.id || "?"}`;
@@ -72,6 +72,19 @@ for (const [i, s] of scenarios.entries()) {
   });
 }
 
+// ---------- Ateliers ----------
+const ateliers = lireJson("ateliers.json");
+for (const a of ateliers) {
+  for (const ch of ["id", "titre", "resume", "cible", "consigne", "items"]) if (!a[ch]) err(`atelier ${a.id}`, `champ manquant : ${ch}`);
+  if (!["fin", "pause", "debit", "volume", "vie"].includes(a.cible)) err(`atelier ${a.id}`, `cible inconnue : ${a.cible}`);
+  if (new Set(a.items).size !== a.items.length || a.items.length < 10) err(`atelier ${a.id}`, "au moins 10 phrases, sans doublon");
+  for (const t of a.items) {
+    if (t.includes("?") || analyserTexte(t).total) err(`atelier ${a.id}`, `question ou mot de trop : « ${t} »`);
+    if (a.cible === "pause" && !/[.!]\s+\S/.test(t)) err(`atelier ${a.id}`, `il faut deux phrases : « ${t} »`);
+  }
+}
+
+console.log(`ateliers.json : ${ateliers.length} ateliers, ${ateliers.reduce((s, a) => s + a.items.length, 0)} phrases`);
 console.log(`phrases.json : ${phrases.length} phrases — ` + CATEGORIES.map((c) => `${c} ${parCat[c] || 0}`).join(", "));
 console.log(`scenarios.json : ${scenarios.length} scénarios, ${scenarios.reduce((s, x) => s + (x.repliques || []).length, 0)} répliques`);
 if (erreurs.length) { console.log(`\n${erreurs.length} erreur(s) :\n- ` + erreurs.join("\n- ")); process.exit(1); }

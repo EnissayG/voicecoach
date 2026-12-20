@@ -34,7 +34,7 @@ function montrer(res, sauver) {
   etat.res = res;
   const d = etat.date; // date de la prise : une réanalyse remplace la même ligne de l'historique
   etat.rapport = Interprete.rapport(res) + "\n\nLES CHIFFRES\n" + rapportTexte(res, { nom: etat.nom, date: d.toLocaleString("fr-CA", { dateStyle: "medium", timeStyle: "short" }) });
-  afficher(res);
+  afficher(res, sauver);
   dire("");
   $("#reanalyse").hidden = false;
   if (sauver) { sauverAnalyse(res, d); document.dispatchEvent(new CustomEvent("cv:analyse")); }
@@ -44,10 +44,12 @@ function analyser(sauver) {
 }
 
 // ---------- Affichage ----------
-function afficher(res) {
+function afficher(res, sauver) {
   $("#resultat").hidden = false;
   const sc = res.score, lignes = Interprete.lignes(res);
-  $("#indice").innerHTML = (sc.indice ?? "–") + "<small>/100</small>";
+  $("#indice").innerHTML = (sc.indice ?? "–") + "<small>/100</small>" + Echange.anneau(sc.indice);
+  $("#maFin").innerHTML = Echange.finDessinee(res);
+  if (sc.indice >= 70 && sauver) Echange.feter($("#resultat .score .wrap"));
   $("#verdict").textContent = Interprete.verdict(res);
   $("#sousverdict").textContent = Interprete.niveau(sc.indice) + (etat.nom ? " · " + etat.nom : "");
   $("#lignes").innerHTML = lignes.map((l) => `<li>${ICONES[l.etat]}<strong>${esc(l.label)}</strong><span>${esc(l.texte)}</span></li>`).join("");
@@ -81,11 +83,7 @@ async function sauverAnalyse(res, d) {
   else { Analyses.ajouter(h); chargerHisto(); }
 }
 function chargerHisto() { etat.histo = Analyses.lire(); rendreHisto(); }
-function rendreHisto() {
-  const l = etat.histo.slice().sort((a, b) => b.ts - a.ts).slice(0, 25);
-  $("#histo").innerHTML = l.length ? l.map((h) => `<div class="histo-row"><span class="muted">${esc(h.date)}</span><span class="ph">${esc(h.phrase || h.nom || "Sans texte")}<br><span class="muted" style="font-size:14px">${esc(Interprete.historique(h))}</span></span><span class="bar"><i style="width:${Math.max(2, Math.min(100, +h.indice || 0))}%"></i></span><span class="n">${esc(h.indice ?? "–")}</span></div>`).join("")
-    : '<p class="muted">Rien encore. Passe au studio, et tes prises s\'afficheront ici.</p>';
-}
+const rendreHisto = () => document.dispatchEvent(new CustomEvent("cv:tableau")); // page Progrès : js/tableau.js
 
 // ---------- Voix posée ----------
 // La référence vient du profil de calibration (js/calibration.js). Sans profil : « non calibrée »,
@@ -168,6 +166,8 @@ $("#copier").addEventListener("click", async () => {
   try { await navigator.clipboard.writeText(etat.rapport); dire("Rapport copié. Tu peux le coller à Claude."); }
   catch (e) { const c = $("#copie"); c.value = etat.rapport; c.hidden = false; c.focus(); c.select(); dire("Copie automatique bloquée : le rapport est sélectionné, copie-le."); }
 });
+
+document.addEventListener("DOMContentLoaded", () => Rapport.brancher($("#pdfStudio"), () => Rapport.prise(etat.res, { date: etat.date, texte: etat.res.texte ? etat.res.texte.texte : "" }))); // rapport.js est chargé après ce fichier
 
 // ---------- Capacités Claude (quand la page est ouverte dans Claude) ----------
 (async () => {

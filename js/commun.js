@@ -2,7 +2,9 @@
 // décodage audio, enregistrement au micro et widget « prise » (enregistrer ou importer).
 const CV = (() => {
   const $ = (s, r = document) => r.querySelector(s);
-  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  // Espaces insécables à l'affichage : « 6 500 $ » ou un « ? » ne se retrouvent jamais seuls en début de ligne.
+  const insecables = (s) => s.replace(/(\d) (?=\d{3}(?!\d)|[$%])/g, "$1\u00a0").replace(/ (?=[?!:;»])/g, "\u00a0").replace(/« /g, "«\u00a0");
+  const esc = (s) => insecables(String(s)).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
   const ICONES = {
     ok: '<svg class="ic" viewBox="0 0 24 24" aria-label="bien"><circle cx="12" cy="12" r="11" fill="var(--ok)"/><path d="m7 12.5 3.2 3.2L17 9" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -138,7 +140,7 @@ const CV = (() => {
       let ouverte;
       lab.textContent = "Arrêter"; b.classList.add("on");
       try {
-        ouverte = await enregistrer({ maxS, surNiveau: (m) => { $(".meter i", hote).style.width = Math.min(100, m * 140) + "%"; } });
+        ouverte = await enregistrer({ maxS, surNiveau: (m) => { $(".meter i", hote).style.width = Math.min(100, m * 140) + "%"; const z = hote.closest(".etape"); if (z) z.style.setProperty("--son", Math.min(1, m * 1.4).toFixed(2)); } });
       } catch (e) {
         if (n !== essai) return;
         repos();
