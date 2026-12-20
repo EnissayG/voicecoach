@@ -334,7 +334,9 @@ body.plein :is(.page,.menu,#ouvrirCompte){display:none}
 .menu{position:fixed;z-index:11;top:env(safe-area-inset-top,0px);left:50%;translate:-50% 0;height:64px;display:flex;align-items:center;gap:4px}
 .menu a{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:999px;color:var(--mute);font-weight:600;text-decoration:none;transition:background .2s,color .2s}
 .menu a:hover{color:var(--ink)}
-.menu a[aria-current]{color:var(--ink);background:linear-gradient(180deg,rgb(255 255 255/.5),transparent 52%),var(--mist);box-shadow:inset 0 0 0 1px light-dark(#9fd3d3,#2b6174)}
+.menu a{position:relative}.menu a[aria-current]{color:var(--ink)}
+.eau-menu{position:absolute;inset:0;pointer-events:none;filter:url(#fusion) drop-shadow(0 0 1px light-dark(#3f9ea5,#5fd0d0)) drop-shadow(0 2px 4px var(--ombre))}
+.eau-menu i{position:absolute;left:0;top:0;border-radius:999px;background:linear-gradient(180deg,light-dark(#f2fffb,#2f7f80),light-dark(#b5ecdf,#12595a) 55%,light-dark(#cdf5ea,#1a6c6a))}
 .menu a:focus-visible,.page a:focus-visible{outline:3px solid var(--green);outline-offset:2px}
 #ouvrirCompte[data-ici] .avatar{outline:3px solid var(--green);outline-offset:1px}
 @media(max-width:1000px){.barre #ouvrirCompte .nom{display:none}.barre button.connecte{padding:0}}
@@ -369,3 +371,33 @@ body.plein main{padding-bottom:0}
 .semaine{justify-content:space-between;gap:4px}
 .titre .sub{margin-bottom:0}
 }
+
+/* ---------- Conversation : à gauche ce qu'on te dit, à droite ce que tu dis ; conseils en pointillés ---------- */
+.echange{display:grid;gap:12px;margin:10px 0 16px}
+.scene{justify-self:center;text-align:center;font-style:italic;font-size:15px;color:var(--mute);max-width:46ch}
+.rep{position:relative;width:fit-content;max-width:min(88%,34em);padding:10px 16px 12px;border-radius:20px}
+.rep .qui{font-size:13px;font-weight:700}
+.rep.eux{justify-self:start;background:light-dark(#e4ebee,#1c4650);border-bottom-left-radius:4px}
+.rep.eux .qui{color:var(--mute)}.rep.eux .dit{font-size:17px}
+.rep.moi{justify-self:end;background:#087c80;color:#fff;border-bottom-right-radius:4px;box-shadow:0 4px 12px var(--ombre)}
+.rep.moi .modele{margin:2px 0 0;line-height:1.5}
+.silence{display:inline-block;width:1.5em;height:.95em;vertical-align:-.08em;border-radius:99px;opacity:.75;background:radial-gradient(circle,currentColor 2.5px,transparent 3px) 0 50%/33.3% 100%;box-shadow:inset 0 0 0 1.5px currentColor}
+.baisse{display:inline-block;font-weight:inherit;border-bottom:3px solid #a6e85a;rotate:5deg;transform-origin:0 0;line-height:1.15;margin-right:.12em}
+.guide{display:grid;gap:8px;padding:12px 16px;margin-bottom:14px;border:2px dashed var(--line);border-radius:14px;font-size:15px}
+.guide-titre{font-weight:800;font-size:15px}
+.res-prise{scroll-margin-top:calc(76px + env(safe-area-inset-top,0px))}.res-prise:not(:empty){margin-bottom:16px}
+.echange+.hote-prise{margin-bottom:14px}
+.reperes .silence{margin-right:4px}
+.reperes{display:flex;flex-wrap:wrap;gap:6px 20px;color:var(--mute)}
+.guide .discret{justify-self:start;margin-left:-10px;font-size:15px}
+/* Pendant l'enregistrement, il ne reste que ta bulle */
+.echange,.guide,.rep.eux,.scene{transition:opacity .25s}
+.etape:has(.p-rec.on) :is(.guide,.rep.eux,.scene){opacity:.35}
+.etape:has(.p-rec.on) .rep.moi{outline:4px solid #a6e85a;outline-offset:3px}
+.alire{border:0;background:#087c80;color:#fff;border-radius:20px 20px 4px 20px}
+.alire::before{content:"Toi, à voix haute";display:block;font-size:13px;font-weight:700}
+.facon{display:grid;grid-template-columns:60px minmax(0,1fr);gap:14px;align-items:center}
+.facon path{fill:none;stroke:var(--green);stroke-width:5;stroke-linecap:round}
+.niveau{display:block;font-size:15px;line-height:1.4;font-weight:700;color:var(--green);margin-top:4px}
+.impression{font-weight:800;font-size:19px;line-height:1.3}
+@media(max-width:760px){.condense{align-items:start}}

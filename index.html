@@ -30,6 +30,8 @@
   </div>
 </header>
 <nav class="menu" aria-label="Pages">
+  <span class="eau-menu" aria-hidden="true"><i></i><i></i></span>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="fusion"><feGaussianBlur in="SourceGraphic" stdDeviation="7"/><feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -9"/></filter></svg>
   <a href="#accueil" data-aller="accueil"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1Z"/></svg><span>Aujourd'hui</span></a>
   <a href="#studio" data-aller="studio"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/></svg><span>Studio</span></a>
   <a href="#progres" data-aller="progres"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v16h16M8 15l4-5 3 3 5-7"/></svg><span>Progrès</span></a>
@@ -80,7 +82,7 @@
         <option>J'ai besoin de ta partie jeudi midi.</option>
         <option value="calib">Texte de calibration (voix détendue)</option>
       </select>
-      <label class="l" for="texte" style="margin-top:14px">Ce que tu dis <span class="muted" style="font-weight:400">(facultatif, pour repérer les tics)</span></label>
+      <label class="l" for="texte" style="margin-top:14px">Ce que tu dis <span class="muted" style="font-weight:400">(facultatif, pour repérer les mots de trop)</span></label>
       <textarea id="texte" placeholder="Ex. : Ouais, sûrement. On se voit samedi."></textarea>
       <div class="row" style="margin-top:10px">
         <button id="dicte" type="button" hidden>Dicter</button>
@@ -134,7 +136,7 @@
       <h2>Ta voix</h2>
       <div id="graphique"></div>
       <details style="margin-top:14px">
-        <summary>Phrase par phrase</summary>
+        <summary>Tous les chiffres, phrase par phrase</summary>
         <div class="scroll"><table class="stack" id="table"><thead><tr><th>#</th><th>Début</th><th>Durée</th><th>Fin de la voix</th><th>Variation</th><th>Pause après</th><th>Dernier mot</th></tr></thead><tbody></tbody></table></div>
       </details>
     </div>
@@ -147,7 +149,7 @@
         <button id="ecouter" type="button" hidden>Écouter</button>
         <button id="copier" type="button">Copier le rapport</button>
       </div>
-      <p class="hint" id="coachHint" style="margin-top:10px">Colle le rapport dans ta conversation avec Claude, il te dira quoi faire ensuite.</p>
+      <p class="hint" id="coachHint" style="margin-top:10px">Le rapport contient l'explication et tous les chiffres. Colle-le dans ta conversation avec Claude, il te dira quoi faire ensuite.</p>
       <div class="coach" id="coach" hidden></div>
       <textarea class="copie" id="copie" readonly hidden aria-label="Rapport à copier"></textarea>
     </div>
@@ -237,6 +239,7 @@
 
 <script src="js/pages.js"></script>
 <script src="js/analyse.js"></script>
+<script src="js/interprete.js"></script>
 <script src="js/donnees.js"></script>
 <script src="js/commun.js"></script>
 <script src="js/graphique.js"></script>

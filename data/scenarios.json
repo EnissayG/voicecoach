@@ -6,10 +6,10 @@
     "personnage": "Ta blonde",
     "mise_en_situation": "Tu t'es promis une soirée tranquille chez toi. Elle t'écrit, puis t'appelle.",
     "repliques": [
-      {"autre": "Viens chez nous ce soir, j'ai fait des lasagnes !", "reponse": "Pas ce soir. Je reste chez moi.", "objectif": "Fin qui descend sur « moi », pause d'une seconde au milieu.", "piege": "Inventer une fatigue ou une excuse qu'elle peut contester."},
-      {"autre": "Ça fait trois soirs que tu dis non. Tu m'aimes plus ou quoi ?", "reponse": "Je t'aime. Ce soir, je me garde du temps.", "objectif": "« Je t'aime. » doux et posé, pause, puis la décision qui descend.", "piege": "Te défendre en listant tout ce que tu as fait pour elle."},
+      {"autre": "Viens chez nous ce soir, j'ai fait des lasagnes !", "reponse": "Pas ce soir. Je reste chez moi.", "objectif": "Baisse la voix sur « moi », pause d'une seconde au milieu.", "piege": "Inventer une fatigue ou une excuse qu'elle peut contester."},
+      {"autre": "Ça fait trois soirs que tu dis non. Tu m'aimes plus ou quoi ?", "reponse": "Je t'aime. Ce soir, je me garde du temps.", "objectif": "« Je t'aime. » doux et calme, une pause, puis ta décision en baissant la voix à la fin.", "piege": "Te défendre en listant tout ce que tu as fait pour elle."},
       {"autre": "(Elle soupire.) Laisse faire. C'est correct.", "reponse": "Je vois que t'es déçue. Samedi, je suis à toi.", "objectif": "Nommer l'émotion, puis un plan concret. Tenir le silence après.", "piege": "Combler le silence et revenir sur ta décision."},
-      {"autre": "OK, viens juste pour souper, pis tu repartiras.", "reponse": "Ce soir, c'est non. Samedi, je t'amène bruncher.", "objectif": "Même décision, même calme. Fin qui descend sur « bruncher ».", "piege": "Accepter la moitié du compromis pour acheter la paix."}
+      {"autre": "OK, viens juste pour souper, pis tu repartiras.", "reponse": "Ce soir, c'est non. Samedi, je t'amène bruncher.", "objectif": "Même décision, même calme. Baisse la voix sur « bruncher ».", "piege": "Accepter la moitié du compromis pour acheter la paix."}
     ]
   },
   {
@@ -19,9 +19,9 @@
     "personnage": "Ta blonde",
     "mise_en_situation": "Tu joues ta partie du soir. Elle entre dans la pièce.",
     "repliques": [
-      {"autre": "Encore League ? T'es toujours là-dessus.", "reponse": "Oui. C'est mon moment pour décrocher.", "objectif": "« Oui. » calme, sans soupir. Fin qui descend.", "piege": "Minimiser (« c'est juste une partie ») ou te justifier."},
+      {"autre": "Encore League ? T'es toujours là-dessus.", "reponse": "Oui. C'est mon moment pour décrocher.", "objectif": "« Oui. » calme, sans soupir. Baisse la voix à la fin.", "piege": "Minimiser (« c'est juste une partie ») ou te justifier."},
       {"autre": "Tu préfères ton jeu à moi, c'est clair.", "reponse": "Je te préfère, toi. Je joue une heure par soir.", "objectif": "Chaleur sur « toi », pause, puis un fait.", "piege": "Entrer dans le débat jeu contre couple."},
-      {"autre": "(Elle se tait et regarde son téléphone, bras croisés.)", "reponse": "Je vois que ça te dérange. À 21 h, je suis avec toi.", "objectif": "Voix douce, heure précise, fin qui descend.", "piege": "Fermer le jeu en catastrophe, l'air coupable."},
+      {"autre": "(Elle se tait et regarde son téléphone, bras croisés.)", "reponse": "Je vois que ça te dérange. À 21 h, je suis avec toi.", "objectif": "Voix douce, heure précise, baisse la voix à la fin.", "piege": "Fermer le jeu en catastrophe, l'air coupable."},
       {"autre": "Bon, arrête maintenant pis on regarde un film.", "reponse": "Je termine cette partie. Dans vingt minutes, je choisis le film avec toi.", "objectif": "Deux affirmations, pause entre les deux.", "piege": "Dire « oui, oui, j'arrive » sans tenir parole."}
     ]
   },
@@ -32,10 +32,10 @@
     "personnage": "Ta blonde",
     "mise_en_situation": "Vous êtes au resto. Elle sort son téléphone.",
     "repliques": [
-      {"autre": "Viens, on prend une photo pour mon Insta !", "reponse": "Pas de photo pour moi. Profitons du moment.", "objectif": "Non chaleureux : sourire dans la voix, fin qui descend.", "piege": "Te dévaloriser (« je suis pas photogénique »)."},
-      {"autre": "Tout le monde publie des photos de couple, sauf nous.", "reponse": "Je comprends. Les photos publiques, c'est pas pour moi.", "objectif": "Pause après « Je comprends. », fin qui descend sur « moi ».", "piege": "Débattre des réseaux sociaux."},
-      {"autre": "On dirait que t'as honte de moi…", "reponse": "J'ai pas honte de toi. Je suis fier d'être avec toi.", "objectif": "Voix basse et chaleureuse, volume tenu jusqu'au bout.", "piege": "Céder pour prouver que tu l'aimes."},
-      {"autre": "OK, une photo, mais je la publie pas. Promis.", "reponse": "Une photo pour nous deux, d'accord. Souris.", "objectif": "Oui assumé, sans soupir. Fin qui descend sur « Souris ».", "piege": "Dire oui en traînant la voix, comme une défaite."}
+      {"autre": "Viens, on prend une photo pour mon Insta !", "reponse": "Pas de photo pour moi. Profitons du moment.", "objectif": "Non chaleureux : sourire dans la voix, baisse la voix à la fin.", "piege": "Te dévaloriser (« je suis pas photogénique »)."},
+      {"autre": "Tout le monde publie des photos de couple, sauf nous.", "reponse": "Je comprends. Les photos publiques, c'est pas pour moi.", "objectif": "Pause après « Je comprends. », baisse la voix sur « moi ».", "piege": "Débattre des réseaux sociaux."},
+      {"autre": "On dirait que t'as honte de moi…", "reponse": "J'ai pas honte de toi. Je suis fier d'être avec toi.", "objectif": "Voix basse et chaleureuse, parle aussi fort jusqu'au bout.", "piege": "Céder pour prouver que tu l'aimes."},
+      {"autre": "OK, une photo, mais je la publie pas. Promis.", "reponse": "Une photo pour nous deux, d'accord. Souris.", "objectif": "Oui assumé, sans soupir. Baisse la voix sur « Souris ».", "piege": "Dire oui en traînant la voix, comme une défaite."}
     ]
   },
   {
@@ -45,10 +45,10 @@
     "personnage": "Max, ton chum",
     "mise_en_situation": "Vous deviez vous voir au bar à 20 h. Tu as besoin de rester chez toi.",
     "repliques": [
-      {"autre": "Pis, on se voit toujours au bar à 20 h ?", "reponse": "J'annule pour ce soir. Je reste chez moi.", "objectif": "Annonce claire, fin qui descend sur « moi ».", "piege": "Annoncer l'annulation comme une question (« ça te dérange si… ? »)."},
+      {"autre": "Pis, on se voit toujours au bar à 20 h ?", "reponse": "J'annule pour ce soir. Je reste chez moi.", "objectif": "Annonce claire, baisse la voix sur « moi ».", "piege": "Annoncer l'annulation comme une question (« ça te dérange si… ? »)."},
       {"autre": "Encore ? C'est la deuxième fois ce mois-ci, man.", "reponse": "Oui, c'est la deuxième fois. Je suis là la semaine prochaine.", "objectif": "Admettre le fait, puis le plan. Pause entre les deux.", "piege": "Te répandre en excuses."},
       {"autre": "Laisse faire, on est habitués…", "reponse": "Je t'entends. Jeudi prochain, la première tournée est pour moi.", "objectif": "Chaleur et plan concret. Tenir le silence après.", "piege": "Te sentir coupable et changer d'idée."},
-      {"autre": "Viens juste une heure, tu partiras après.", "reponse": "Pas ce soir. Jeudi, je suis là à 20 h.", "objectif": "Même décision, même ton. Fin qui descend.", "piege": "Négocier la durée."}
+      {"autre": "Viens juste une heure, tu partiras après.", "reponse": "Pas ce soir. Jeudi, je suis là à 20 h.", "objectif": "Même décision, même ton. Baisse la voix à la fin.", "piege": "Négocier la durée."}
     ]
   },
   {
@@ -58,10 +58,10 @@
     "personnage": "Un client PME",
     "mise_en_situation": "Ta soumission pour le site web est à 6 500 $. Le client t'appelle.",
     "repliques": [
-      {"autre": "On voudrait 30 % de rabais sur votre soumission.", "reponse": "Mon prix est 6 500 $. Il inclut trois mois de suivi.", "objectif": "Chiffre lent, fin qui descend sur « suivi ».", "piege": "Répondre « je peux regarder ça » par réflexe."},
-      {"autre": "On pensait que vous étiez une petite boîte qui aidait les PME…", "reponse": "J'aide les PME. À un prix qui me permet de durer.", "objectif": "Pas de défense. Les deux fins descendent.", "piege": "Te justifier avec tes coûts et ton loyer."},
+      {"autre": "On voudrait 30 % de rabais sur votre soumission.", "reponse": "Mon prix est 6 500 $. Il inclut trois mois de suivi.", "objectif": "Chiffre lent, baisse la voix sur « suivi ».", "piege": "Répondre « je peux regarder ça » par réflexe."},
+      {"autre": "On pensait que vous étiez une petite boîte qui aidait les PME…", "reponse": "J'aide les PME. À un prix qui me permet de durer.", "objectif": "Pas de défense. Baisse la voix à la fin de chaque phrase.", "piege": "Te justifier avec tes coûts et ton loyer."},
       {"autre": "Franchement, je suis déçu. On s'attendait à plus de souplesse.", "reponse": "Je comprends votre déception. Mon prix reste le même.", "objectif": "Pause d'une seconde après « déception. »", "piege": "Vouloir réparer sa déception avec un rabais."},
-      {"autre": "Bon, 15 % et on signe aujourd'hui.", "reponse": "Pas de rabais. Sans le blogue, c'est 5 800 $.", "objectif": "Ajuster l'offre, pas le prix. Fin qui descend sur le chiffre.", "piege": "Couper la poire en deux pour signer vite."}
+      {"autre": "Bon, 15 % et on signe aujourd'hui.", "reponse": "Pas de rabais. Sans le blogue, c'est 5 800 $.", "objectif": "Ajuster l'offre, pas le prix. Baisse la voix sur le chiffre.", "piege": "Couper la poire en deux pour signer vite."}
     ]
   },
   {
@@ -71,10 +71,10 @@
     "personnage": "Une cliente",
     "mise_en_situation": "Le site est presque livré. La cliente ajoute une demande.",
     "repliques": [
-      {"autre": "Pendant que t'y es, tu peux ajouter une petite page ?", "reponse": "Oui. Une page de plus, c'est 450 $.", "objectif": "« Oui. » ouvert, pause, prix qui descend.", "piege": "Dire oui sans parler du prix."},
-      {"autre": "Voyons, c'est rien, ça te prend dix minutes.", "reponse": "Une page, c'est trois heures. C'est 450 $.", "objectif": "Fait, puis prix. Voix posée.", "piege": "Te mettre à expliquer tout ton processus."},
-      {"autre": "Je pensais qu'on avait une bonne relation…", "reponse": "On a une bonne relation. Les ajouts sont facturés.", "objectif": "Chaleur sur « relation », fin ferme sur « facturés ».", "piege": "Mélanger amitié et facturation."},
-      {"autre": "OK, fais-la gratuite et je te réfère à deux clients.", "reponse": "Merci pour les références. La page, c'est 450 $.", "objectif": "Accueillir l'offre, garder le prix. Fin qui descend.", "piege": "Échanger du travail réel contre des promesses."}
+      {"autre": "Pendant que t'y es, tu peux ajouter une petite page ?", "reponse": "Oui. Une page de plus, c'est 450 $.", "objectif": "« Oui. » ouvert, une pause, puis le prix en baissant la voix.", "piege": "Dire oui sans parler du prix."},
+      {"autre": "Voyons, c'est rien, ça te prend dix minutes.", "reponse": "Une page, c'est trois heures. C'est 450 $.", "objectif": "Fait, puis prix. Voix calme.", "piege": "Te mettre à expliquer tout ton processus."},
+      {"autre": "Je pensais qu'on avait une bonne relation…", "reponse": "On a une bonne relation. Les ajouts sont facturés.", "objectif": "Chaleur sur « relation », sois ferme sur « facturés ».", "piege": "Mélanger amitié et facturation."},
+      {"autre": "OK, fais-la gratuite et je te réfère à deux clients.", "reponse": "Merci pour les références. La page, c'est 450 $.", "objectif": "Accueillir l'offre, garder le prix. Baisse la voix à la fin.", "piege": "Échanger du travail réel contre des promesses."}
     ]
   },
   {
@@ -84,10 +84,10 @@
     "personnage": "Un client",
     "mise_en_situation": "Il est 21 h 04. Ton téléphone vibre. Dis ta réponse à voix haute avant de l'écrire.",
     "repliques": [
-      {"autre": "Allô ! Tu peux changer la photo d'accueil ce soir ?", "reponse": "Je m'en occupe demain matin, avant 10 h.", "objectif": "Plan dit comme un fait, fin qui descend sur « 10 h ».", "piege": "Répondre tout de suite en t'excusant de l'heure."},
-      {"autre": "C'est urgent, on a une promo qui part demain !", "reponse": "Demain, 8 h, c'est la première chose que je fais.", "objectif": "Heure précise, voix posée.", "piege": "Céder parce que le mot « urgent » est écrit."},
-      {"autre": "Ah… je suis déçu. Je pensais pouvoir compter sur toi.", "reponse": "Tu peux compter sur moi. Mes heures, c'est 8 h à 17 h.", "objectif": "Pause après « sur moi. » Fin qui descend.", "piege": "Te sentir responsable de sa déception."},
-      {"autre": "Ce soir, la dernière fois, promis.", "reponse": "Ce soir, non. Les urgences du soir sont facturées en double.", "objectif": "Limite et règle. Les deux fins descendent.", "piege": "Croire au « promis » et créer un précédent."}
+      {"autre": "Allô ! Tu peux changer la photo d'accueil ce soir ?", "reponse": "Je m'en occupe demain matin, avant 10 h.", "objectif": "Plan dit comme un fait, baisse la voix sur « 10 h ».", "piege": "Répondre tout de suite en t'excusant de l'heure."},
+      {"autre": "C'est urgent, on a une promo qui part demain !", "reponse": "Demain, 8 h, c'est la première chose que je fais.", "objectif": "Heure précise, voix calme.", "piege": "Céder parce que le mot « urgent » est écrit."},
+      {"autre": "Ah… je suis déçu. Je pensais pouvoir compter sur toi.", "reponse": "Tu peux compter sur moi. Mes heures, c'est 8 h à 17 h.", "objectif": "Pause après « sur moi. » Baisse la voix à la fin.", "piege": "Te sentir responsable de sa déception."},
+      {"autre": "Ce soir, la dernière fois, promis.", "reponse": "Ce soir, non. Les urgences du soir sont facturées en double.", "objectif": "Limite et règle. Baisse la voix à la fin de chaque phrase.", "piege": "Croire au « promis » et créer un précédent."}
     ]
   },
   {
@@ -97,10 +97,10 @@
     "personnage": "Ton superviseur",
     "mise_en_situation": "Il est 16 h 30. Ton superviseur passe à ton bureau.",
     "repliques": [
-      {"autre": "Peux-tu rester jusqu'à 20 h ce soir ?", "reponse": "Ce soir, je pars à 17 h.", "objectif": "Phrase courte, fin qui descend sur « 17 h ».", "piege": "Dire « je vais voir » pour gagner du temps."},
+      {"autre": "Peux-tu rester jusqu'à 20 h ce soir ?", "reponse": "Ce soir, je pars à 17 h.", "objectif": "Phrase courte, baisse la voix sur « 17 h ».", "piege": "Dire « je vais voir » pour gagner du temps."},
       {"autre": "Toute l'équipe reste, ça ferait mal paraître que tu partes.", "reponse": "Je comprends. Je pars à 17 h et j'arrive à 7 h demain.", "objectif": "Pause après « Je comprends. » Plan concret.", "piege": "Te justifier avec ta vie privée."},
-      {"autre": "Je suis déçu. Je pensais que t'étais quelqu'un d'impliqué.", "reponse": "Je suis impliqué. Demain matin, ce dossier passe en premier.", "objectif": "Voix basse et calme, volume tenu.", "piege": "Prouver ton implication en restant."},
-      {"autre": "Reste au moins jusqu'à 18 h, pis on est quittes.", "reponse": "17 h, c'est mon heure. Demain, je suis là dès 7 h.", "objectif": "Même heure, même ton. Fin qui descend.", "piege": "Accepter l'heure de compromis."}
+      {"autre": "Je suis déçu. Je pensais que t'étais quelqu'un d'impliqué.", "reponse": "Je suis impliqué. Demain matin, ce dossier passe en premier.", "objectif": "Voix basse et calme, parle aussi fort jusqu'au bout.", "piege": "Prouver ton implication en restant."},
+      {"autre": "Reste au moins jusqu'à 18 h, pis on est quittes.", "reponse": "17 h, c'est mon heure. Demain, je suis là dès 7 h.", "objectif": "Même heure, même ton. Baisse la voix à la fin.", "piege": "Accepter l'heure de compromis."}
     ]
   },
   {
@@ -110,10 +110,10 @@
     "personnage": "Un collègue",
     "mise_en_situation": "Tu présentes ta proposition de calendrier. Il intervient.",
     "repliques": [
-      {"autre": "(Tu parles depuis dix secondes.) Ouais, mais moi je trouve que…", "reponse": "Je termine mon point.", "objectif": "Volume stable, débit lent, fin qui descend.", "piege": "Te taire et le laisser continuer."},
+      {"autre": "(Tu parles depuis dix secondes.) Ouais, mais moi je trouve que…", "reponse": "Je termine mon point.", "objectif": "Garde la même force, parle lentement, baisse la voix à la fin.", "piege": "Te taire et le laisser continuer."},
       {"autre": "Vas-y vite, d'abord, on n'a pas toute la journée.", "reponse": "Je prends une minute. Ensuite, la parole est à toi.", "objectif": "Ne pas accélérer. Pause entre les deux phrases.", "piege": "Parler deux fois plus vite pour finir."},
       {"autre": "(Il soupire fort et croise les bras.)", "reponse": "Je disais donc : on lance en mars, pas en février.", "objectif": "Tenir deux secondes de silence, puis reprendre au même ton.", "piege": "Réagir au soupir ou t'excuser."},
-      {"autre": "OK, on fait les deux options, comme ça tout le monde est content.", "reponse": "Je recommande une seule option : mars. On vote.", "objectif": "Recommandation nette, fin qui descend sur « vote ».", "piege": "Accepter un compromis qui dilue ta proposition."}
+      {"autre": "OK, on fait les deux options, comme ça tout le monde est content.", "reponse": "Je recommande une seule option : mars. On vote.", "objectif": "Recommandation nette, baisse la voix sur « vote ».", "piege": "Accepter un compromis qui dilue ta proposition."}
     ]
   },
   {
@@ -123,10 +123,10 @@
     "personnage": "Ton coéquipier",
     "mise_en_situation": "Le projet est dû vendredi. Sa partie n'est pas commencée.",
     "repliques": [
-      {"autre": "Ma partie ? Je l'ai pas commencée.", "reponse": "J'ai besoin de ta partie jeudi midi.", "objectif": "Échéance dite lentement, fin qui descend.", "piege": "Demander « tu penses que ce serait possible… ? »."},
+      {"autre": "Ma partie ? Je l'ai pas commencée.", "reponse": "J'ai besoin de ta partie jeudi midi.", "objectif": "Échéance dite lentement, baisse la voix à la fin.", "piege": "Demander « tu penses que ce serait possible… ? »."},
       {"autre": "Je suis débordé, t'as pas idée de ma semaine.", "reponse": "Je te crois. Jeudi midi, c'est l'échéance.", "objectif": "Empathie courte, puis le fait. Pause entre les deux.", "piege": "Repousser l'échéance par sympathie."},
       {"autre": "Tu me mets de la pression, je vais finir par craquer…", "reponse": "Je veux pas que tu craques. Dis-moi ce que tu livres jeudi.", "objectif": "Voix douce, consigne claire.", "piege": "Te sentir coupable et reculer."},
-      {"autre": "Fais-la, toi, t'es meilleur que moi là-dedans.", "reponse": "Non. C'est ta partie. Je la relis jeudi midi.", "objectif": "Trois phrases courtes, trois fins qui descendent.", "piege": "Accepter le compliment comme un contrat."}
+      {"autre": "Fais-la, toi, t'es meilleur que moi là-dedans.", "reponse": "Non. C'est ta partie. Je la relis jeudi midi.", "objectif": "Trois phrases courtes, baisse la voix à la fin de chacune.", "piege": "Accepter le compliment comme un contrat."}
     ]
   },
   {
@@ -136,9 +136,9 @@
     "personnage": "Un membre du gym",
     "mise_en_situation": "Tu es à l'accueil. Un habitué arrive sans sa carte.",
     "repliques": [
-      {"autre": "Laisse-moi rentrer, j'ai oublié ma carte.", "reponse": "Sans carte, j'ouvre pas. L'accueil peut t'en imprimer une.", "objectif": "Règle, puis solution. Les deux fins descendent.", "piege": "Dire « normalement je peux pas… » (ça ouvre la porte)."},
-      {"autre": "Voyons, tu me vois ici tous les jours !", "reponse": "Je te reconnais. La règle est la même pour tout le monde.", "objectif": "Ton amical, fin ferme sur « monde ».", "piege": "Faire une exception parce que tu le connais."},
-      {"autre": "T'es vraiment pas fin. Je vais me plaindre au gérant.", "reponse": "C'est ton droit. Le gérant est là demain matin.", "objectif": "Calme, sans te défendre. Fin qui descend.", "piege": "Te justifier ou monter le ton."},
+      {"autre": "Laisse-moi rentrer, j'ai oublié ma carte.", "reponse": "Sans carte, j'ouvre pas. L'accueil peut t'en imprimer une.", "objectif": "Règle, puis solution. Baisse la voix à la fin de chaque phrase.", "piege": "Dire « normalement je peux pas… » (ça ouvre la porte)."},
+      {"autre": "Voyons, tu me vois ici tous les jours !", "reponse": "Je te reconnais. La règle est la même pour tout le monde.", "objectif": "Ton amical, sois ferme sur « monde ».", "piege": "Faire une exception parce que tu le connais."},
+      {"autre": "T'es vraiment pas fin. Je vais me plaindre au gérant.", "reponse": "C'est ton droit. Le gérant est là demain matin.", "objectif": "Calme, sans te défendre. Baisse la voix à la fin.", "piege": "Te justifier ou monter le ton."},
       {"autre": "Cinq minutes, je prends ma bouteille dans mon casier.", "reponse": "Pas sans carte. L'accueil est à gauche, ça prend deux minutes.", "objectif": "Même règle, même ton. Pause après « carte. »", "piege": "Céder sur « cinq minutes »."}
     ]
   },
@@ -149,10 +149,10 @@
     "personnage": "Un ami",
     "mise_en_situation": "Ton ami t'appelle, son ordi ne démarre plus.",
     "repliques": [
-      {"autre": "Tu peux venir réparer mon ordi ? T'es bon là-dedans.", "reponse": "Je fais plus de dépannage gratuit.", "objectif": "Phrase courte, voix posée, fin qui descend.", "piege": "Dire « je sais pas si je vais avoir le temps »."},
+      {"autre": "Tu peux venir réparer mon ordi ? T'es bon là-dedans.", "reponse": "Je fais plus de dépannage gratuit.", "objectif": "Phrase courte, voix calme, baisse la voix à la fin.", "piege": "Dire « je sais pas si je vais avoir le temps »."},
       {"autre": "Voyons, entre amis, ça se fait.", "reponse": "Entre amis, je te donne le nom d'un bon technicien.", "objectif": "Chaleur, puis une solution concrète.", "piege": "Débattre de ce qui se fait entre amis."},
-      {"autre": "Wow. Je pensais que t'étais mon ami.", "reponse": "Je suis ton ami. Mon temps de travail, je le garde.", "objectif": "Pause après « ton ami. » Fin qui descend.", "piege": "Prouver ton amitié en cédant."},
-      {"autre": "OK, viens souper, pis tu regardes l'ordi après, vite fait.", "reponse": "Je viens souper avec plaisir. L'ordi, c'est au technicien.", "objectif": "Oui au souper, non au service. Deux fins qui descendent.", "piege": "Accepter le paquet souper plus dépannage."}
+      {"autre": "Wow. Je pensais que t'étais mon ami.", "reponse": "Je suis ton ami. Mon temps de travail, je le garde.", "objectif": "Pause après « ton ami. » Baisse la voix à la fin.", "piege": "Prouver ton amitié en cédant."},
+      {"autre": "OK, viens souper, pis tu regardes l'ordi après, vite fait.", "reponse": "Je viens souper avec plaisir. L'ordi, c'est au technicien.", "objectif": "Oui au souper, non au service. Baisse la voix à la fin de chaque phrase.", "piege": "Accepter le paquet souper plus dépannage."}
     ]
   },
   {
@@ -163,9 +163,9 @@
     "mise_en_situation": "Une amie t'invite à un spectacle vendredi. Tu n'as pas envie d'y aller.",
     "repliques": [
       {"autre": "Il y a un show vendredi, t'embarques ?", "reponse": "Pas vendredi. Merci de penser à moi.", "objectif": "Pause après « Pas vendredi. », chaleur ensuite.", "piege": "Inventer un empêchement."},
-      {"autre": "Allez, j'ai déjà acheté ton billet !", "reponse": "Tu peux le revendre. Je viens pas.", "objectif": "Calme, sans reproche. Fin qui descend sur « pas ».", "piege": "Te sentir obligé parce que le billet est payé."},
+      {"autre": "Allez, j'ai déjà acheté ton billet !", "reponse": "Tu peux le revendre. Je viens pas.", "objectif": "Calme, sans reproche. Baisse la voix sur « pas ».", "piege": "Te sentir obligé parce que le billet est payé."},
       {"autre": "J'avais tellement hâte d'y aller avec toi…", "reponse": "Je vois que t'avais hâte. Samedi, on se fait un brunch.", "objectif": "Nommer l'émotion, offrir un plan. Silence après.", "piege": "Changer d'idée pour la consoler."},
-      {"autre": "Viens juste à la première partie, pis tu partiras.", "reponse": "Je viens pas vendredi. Samedi, 11 h, je t'invite.", "objectif": "Même décision. Plan précis qui descend.", "piege": "Accepter la moitié du spectacle."}
+      {"autre": "Viens juste à la première partie, pis tu partiras.", "reponse": "Je viens pas vendredi. Samedi, 11 h, je t'invite.", "objectif": "Même décision. Dis ton plan en baissant la voix à la fin.", "piege": "Accepter la moitié du spectacle."}
     ]
   },
   {
@@ -175,10 +175,10 @@
     "personnage": "Ta date",
     "mise_en_situation": "Premier rendez-vous dans un café du Plateau. Après chaque réplique, tiens deux secondes de silence en souriant.",
     "repliques": [
-      {"autre": "Tu parles pas beaucoup, toi ! Dis-moi quelque chose sur toi.", "reponse": "Je suis un casse-cou.", "objectif": "Pince-sans-rire, fin qui descend. Puis silence.", "piege": "Te lancer dans ton CV pour remplir."},
-      {"autre": "Ha ! Pis là, tu me laisses faire tout le travail ?", "reponse": "C'est à ton tour de me surprendre.", "objectif": "Ton joueur, débit lent. Laisse-la venir.", "piege": "T'excuser de ne pas parler assez."},
+      {"autre": "Tu parles pas beaucoup, toi ! Dis-moi quelque chose sur toi.", "reponse": "Je suis un casse-cou.", "objectif": "Pince-sans-rire, baisse la voix à la fin. Puis silence.", "piege": "Te lancer dans ton CV pour remplir."},
+      {"autre": "Ha ! Pis là, tu me laisses faire tout le travail ?", "reponse": "C'est à ton tour de me surprendre.", "objectif": "Ton joueur, parle lentement. Laisse-la venir.", "piege": "T'excuser de ne pas parler assez."},
       {"autre": "(Silence. Elle détourne le regard, un peu gênée.)", "reponse": "Je suis bien, là.", "objectif": "Trois mots, voix basse. Tenir le silence après.", "piege": "Combler le silence avec du blabla nerveux."},
-      {"autre": "On se texte, pis on verra si on se revoit ?", "reponse": "Je veux te revoir. Jeudi, 18 h, même café.", "objectif": "Désir assumé, plan précis. Fins qui descendent.", "piege": "Répondre « ouais, on verra » pour ne pas avoir l'air intéressé."}
+      {"autre": "On se texte, pis on verra si on se revoit ?", "reponse": "Je veux te revoir. Jeudi, 18 h, même café.", "objectif": "Désir assumé, plan précis. Baisse la voix à la fin.", "piege": "Répondre « ouais, on verra » pour ne pas avoir l'air intéressé."}
     ]
   },
   {
@@ -188,10 +188,10 @@
     "personnage": "Ta blonde",
     "mise_en_situation": "Tu as passé la soirée sans téléphone. Le lendemain matin, elle t'appelle.",
     "repliques": [
-      {"autre": "Pourquoi t'as pas répondu de la soirée ?", "reponse": "J'étais déconnecté. J'ai vu tes messages ce matin.", "objectif": "Fait simple, voix posée, fin qui descend.", "piege": "Inventer une batterie à plat."},
+      {"autre": "Pourquoi t'as pas répondu de la soirée ?", "reponse": "J'étais déconnecté. J'ai vu tes messages ce matin.", "objectif": "Fait simple, voix calme, baisse la voix à la fin.", "piege": "Inventer une batterie à plat."},
       {"autre": "T'aurais pu au moins m'écrire un mot.", "reponse": "J'aurais pu. J'avais besoin d'une soirée sans téléphone.", "objectif": "Admettre sans t'aplatir. Pause entre les deux.", "piege": "Te répandre en excuses."},
       {"autre": "J'étais inquiète, moi… Je pensais qu'il t'était arrivé quelque chose.", "reponse": "Je comprends que t'étais inquiète. La prochaine fois, je te texte avant.", "objectif": "Chaleur et engagement concret.", "piege": "Minimiser son inquiétude (« voyons, c'était rien »)."},
-      {"autre": "Promets-moi de répondre tout le temps, d'abord.", "reponse": "Je te promets de te prévenir. Répondre tout le temps, non.", "objectif": "Oui à une partie, non à l'autre. Fin qui descend sur « non ».", "piege": "Promettre ce que tu ne tiendras pas."}
+      {"autre": "Promets-moi de répondre tout le temps, d'abord.", "reponse": "Je te promets de te prévenir. Répondre tout le temps, non.", "objectif": "Oui à une partie, non à l'autre. Baisse la voix sur « non ».", "piege": "Promettre ce que tu ne tiendras pas."}
     ]
   }
 ]

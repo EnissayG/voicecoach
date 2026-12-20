@@ -13,7 +13,7 @@ Le son ne quitte jamais l'appareil. Il n'y a ni serveur à gérer ni étape de b
   - la vitesse reste sous 5,5 syllabes par seconde ;
   - la pause après la décision dure au moins 0,7 s ;
   - aucun tic.
-- **Studio** : tu enregistres au micro ou tu importes un mémo vocal (m4a, wav, mp3…), puis tu obtiens le graphique de ta voix, tes priorités, l'historique et le bouton « Copier le rapport ».
+- **Studio** : tu enregistres au micro ou tu importes un mémo vocal (m4a, wav, mp3…), puis tu obtiens une explication en mots simples, le graphique de ta voix, tes priorités, l'historique et le bouton « Copier le rapport ».
 - **Progression** : ta série de jours consécutifs, ton indice moyen par séance (sur les 14 dernières) et ton taux de fins ↘ par catégorie.
 
 Les phrases du jour restent les mêmes toute la journée : elles sont tirées au sort à partir de la date. Les catégories changent d'un jour à l'autre. Dans chaque catégorie, le niveau monte quand tu réussis au moins 2 des 3 dernières phrases, dont la dernière. Il redescend après deux échecs de suite.
@@ -25,6 +25,7 @@ index.html            structure de la page
 css/style.css         style (clair et sombre)
 js/theme.js           mode clair ou sombre (bouton de la barre)
 js/analyse.js         moteur d'analyse (YIN, fins de phrases, débit, tics, indice) ; sans DOM
+js/interprete.js      résultats en mots de tous les jours (écran et début des rapports) ; sans DOM
 js/donnees.js         stockage local, file d'envoi, conversions vers les tables Supabase
 js/commun.js          enregistrement au micro, décodage, widget de prise
 js/pages.js           pages Aujourd'hui, Studio, Progrès et Profil, et plein écran (routine, calibration)

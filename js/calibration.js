@@ -653,14 +653,15 @@ const Calibration = typeof document === "undefined" ? null : (() => {
       <h3>Résultat</h3>
       ${r.refHz ? `<p class="gros">Ta voix posée : <strong>${r.refHz} Hz</strong> <span class="muted">(avant : ${a.avantHz} Hz)</span>.</p>
         <p>Ta voix varie en gros entre ${r.p10Hz} et ${r.p90Hz} Hz.</p>` : "<p>Pas de référence calculable : refais les tests de parole.</p>"}
-      <p class="mesure">${a.enregistre ? ICONES.ok + "<span><strong>Référence enregistrée.</strong> Toutes les analyses s'en servent maintenant.</span>" : ICONES.mal + "<span><strong>Référence non enregistrée</strong> : la mesure n'est pas assez fiable. Refais les tests en cause ci-dessous.</span>"}</p>
+      <p class="mesure">${a.enregistre ? ICONES.ok + "<span><strong>C'est noté, je connais ta voix.</strong> Je te dirai quand tu parles plus haut que d'habitude.</span>" : ICONES.mal + "<span><strong>Référence non enregistrée</strong> : la mesure n'est pas assez fiable. Refais les tests en cause ci-dessous.</span>"}</p>
+      <details${a.enregistre && TESTS.every((t) => !a.mesures[t.cle] || a.mesures[t.cle].verif.ok) ? "" : " open"}><summary>Tous les chiffres, et refaire un test</summary>
       <h3 style="margin-top:16px">Contrôles de qualité</h3>
       ${criteresHtml(ctl)}
       <h3 style="margin-top:16px">Vérifications croisées</h3>
       <ul class="criteres">${c.croisees.map((x) => `<li>${ICONES[x.etat] || ICONES.info}<span>${esc(x.texte)}<br><small class="muted">${esc(x.source)}</small></span></li>`).join("") || "<li><span class='muted'>Aucune.</span></li>"}</ul>
       ${e ? `<h3 style="margin-top:16px">Étendue vocale</h3>${barreEtendue(e, r.refHz)}` : ""}
       <h3 style="margin-top:16px">Détail des tests</h3>
-      <div class="scroll"><table class="stack"><thead><tr><th>Test</th><th>Mesure</th><th>Durée</th><th>État</th><th></th></tr></thead><tbody>${tableau}</tbody></table></div>
+      <div class="scroll"><table class="stack"><thead><tr><th>Test</th><th>Mesure</th><th>Durée</th><th>État</th><th></th></tr></thead><tbody>${tableau}</tbody></table></div></details>
       <div class="row nav">
         ${a.enregistre ? `<button type="button" data-act="annulerCalib">Revenir à l'ancienne valeur</button>` : ""}
         <button type="button" data-act="toutRefaire">Tout refaire</button>

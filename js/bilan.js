@@ -4,6 +4,7 @@ const BilanDetail = (() => {
   const noeud = typeof module !== "undefined" && typeof require !== "undefined";
   // Lus au moment de l'appel : routine.js est chargé après ce fichier.
   const routine = () => (noeud ? require("./routine.js") : RoutineCalc);
+  const clair = () => (noeud ? require("./interprete.js") : Interprete);
   const seuils = () => (noeud ? require("./analyse.js").REP : REP);
 
   const arrondi = (v, n) => (v === null || v === undefined || Number.isNaN(v) ? null : Math.round(v * 10 ** n) / 10 ** n);
@@ -95,6 +96,8 @@ const BilanDetail = (() => {
     }
     L.push("Lecture : ↘ la fin descend, → plate, ↗ monte ; st = demi-tons. Les tics sont cherchés dans le texte écrit, pas dans le son. « Phrase modèle » : le texte affiché, l'app ne vérifie pas les mots prononcés.");
 
+    L.push("", clair().texteBilan(b, R.SEUILS));
+
     // 2. Résumé : les lignes du bilan court, sauf le titre et la priorité
     L.push("", "RÉSUMÉ", ...R.texteBilan(b, session.date).split("\n").filter((l, i) => i > 0 && !l.startsWith("- Priorité")));
     const sans = (session.etapes || []).filter((e) => !session.prises.some((p) => p.cle === (e.cle === "echelle" ? "echelle-affirmee" : e.cle)));
@@ -138,6 +141,10 @@ const BilanDetail = (() => {
       L.push(`  Dit : ${dit(p)}${p.texte ? ` (${p.source === "modele" ? (p.etape === "scenario" ? "réponse modèle" : "phrase modèle") : "réponse libre"})` : ""}`);
       const e = resultatEchelle(p);
       L.push(`  Indice ${existe(p.mesures.indice) ? p.mesures.indice + "/100" : "non mesuré"} · ${notee(p) ? (reussie(p) ? "✓ réussie" : "✗ non réussie") : "— réussite (prise de comparaison)"}`);
+      if (notee(p)) {
+        const d = derniereFin(p), dits = tous(p).filter((x) => x.ok !== null).map((x) => clair().critere({ cle: x.cle, ok: x.ok, dir: d && d.dir, mots: (p.mesures.tics || []).map((t) => t.mot) }));
+        L.push(`  En clair : ${dits.join(" ")}`);
+      }
       L.push("  " + ligneMesures(p) + (existe(e) ? ` · ${e ? "✓" : "✗"} échelle : l'affirmée ${e ? "descend" : "ne descend pas"} le plus` : p.consigne === "affirmee" ? " · — échelle (pas les trois prises)" : ""));
       L.push("  Phrase par phrase : " + p.mesures.phrases.map((x, i) => `${i + 1}) ${finTexte(x)}${x.enonce ? "" : " (milieu d'énoncé)"}`).join(" · "));
       if (avant.length) L.push("  Avant : " + avant.map((x) => `tentative ${x.tentative}, indice ${existe(x.mesures.indice) ? x.mesures.indice : "non mesuré"}, fin ${finTexte(derniereFin(x))}`).join(" · "));

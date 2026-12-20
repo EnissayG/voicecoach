@@ -33,7 +33,7 @@ const mesurer = (canaux, sr) => analyserSignal(canaux, sr, { refHz: etat.refHz |
 function montrer(res, sauver) {
   etat.res = res;
   const d = etat.date; // date de la prise : une réanalyse remplace la même ligne de l'historique
-  etat.rapport = rapportTexte(res, { nom: etat.nom, date: d.toLocaleString("fr-CA", { dateStyle: "medium", timeStyle: "short" }) });
+  etat.rapport = Interprete.rapport(res) + "\n\nLES CHIFFRES\n" + rapportTexte(res, { nom: etat.nom, date: d.toLocaleString("fr-CA", { dateStyle: "medium", timeStyle: "short" }) });
   afficher(res);
   dire("");
   $("#reanalyse").hidden = false;
@@ -46,16 +46,14 @@ function analyser(sauver) {
 // ---------- Affichage ----------
 function afficher(res) {
   $("#resultat").hidden = false;
-  const sc = res.score, lignes = resume(res);
+  const sc = res.score, lignes = Interprete.lignes(res);
   $("#indice").innerHTML = (sc.indice ?? "–") + "<small>/100</small>";
-  const p0 = sc.priorites[0];
-  $("#verdict").textContent = !p0 ? "Posé et affirmé. Garde ça." : p0 === "fins" ? "Tes fins de phrases sonnent comme des questions." : p0 === "hauteur" ? "Ta voix monte au-dessus de ta voix posée." : p0 === "debit" ? "Tu parles un peu vite." : p0 === "volume" ? "Ta voix s'éteint sur le dernier mot." : p0 === "mots" ? "Trop de mots qui affaiblissent la phrase." : "Ta voix manque un peu de relief.";
-  const fins = lignes.find((l) => l.cle === "fins");
-  $("#sousverdict").textContent = (etat.nom ? etat.nom + " · " : "") + fr(res.tempsParole) + " s de parole · " + (fins ? fins.texte : "");
+  $("#verdict").textContent = Interprete.verdict(res);
+  $("#sousverdict").textContent = Interprete.niveau(sc.indice) + (etat.nom ? " · " + etat.nom : "");
   $("#lignes").innerHTML = lignes.map((l) => `<li>${ICONES[l.etat]}<strong>${esc(l.label)}</strong><span>${esc(l.texte)}</span></li>`).join("");
   $("#prio").innerHTML = sc.priorites.length ? sc.priorites.map((k) => `<li><div><h3>${esc(EXERCICES[k][0])}</h3><p>${esc(EXERCICES[k][1])}</p></div></li>`).join("") : '<li><div><h3>Rien de prioritaire</h3><p>Refais la même phrase pour vérifier que c\'est constant, puis passe à une phrase plus difficile.</p></div></li>';
   const m = res.texte && res.texte.marqueurs ? Object.keys(res.texte.marqueurs) : [];
-  $("#motsConseils").innerHTML = m.map((c) => `<p style="margin-top:6px"><strong>${esc(c[0].toUpperCase() + c.slice(1))}</strong> : ${esc(CONSEILS[c])}</p>`).join("");
+  $("#motsConseils").innerHTML = m.map((c) => `<p style="margin-top:6px"><strong>${esc(Interprete.MOTS[c])}</strong> : ${esc(CONSEILS[c])}</p>`).join("");
   $("#table tbody").innerHTML = res.phrases.map((p) => {
     const f = p.finVoix;
     return `<tr><td>${p.numero}</td><td>${fr(p.debut)} s</td><td>${fr(p.duree)} s</td><td>${f ? FL[f.direction] + (p.finEnonce ? "" : " (milieu)") : "n/d"}</td><td>${f ? (f.variation >= 0 ? "+" : "−") + fr(Math.abs(f.variation)) + " demi-ton" : "n/d"}</td><td>${p.pauseApres === null ? "fin" : fr(p.pauseApres, 2) + " s"}</td><td>${p.chute === null ? "n/d" : p.chute >= REP.chuteDb ? "s'éteint" : "tenu"}</td></tr>`;
@@ -85,7 +83,7 @@ async function sauverAnalyse(res, d) {
 function chargerHisto() { etat.histo = Analyses.lire(); rendreHisto(); }
 function rendreHisto() {
   const l = etat.histo.slice().sort((a, b) => b.ts - a.ts).slice(0, 25);
-  $("#histo").innerHTML = l.length ? l.map((h) => `<div class="histo-row"><span class="muted">${esc(h.date)}</span><span class="ph">${esc(h.phrase || h.nom || "Sans texte")}<br><span class="muted" style="font-size:14px">fins ↘ ${esc(h.fins)}${h.ecartSt !== null && h.ecartSt !== undefined ? " · " + (h.ecartSt >= 0 ? "+" : "−") + fr(Math.abs(h.ecartSt)) + " demi-ton" : ""} · ${fr(h.debit)} syll./s</span></span><span class="bar"><i style="width:${Math.max(2, Math.min(100, +h.indice || 0))}%"></i></span><span class="n">${esc(h.indice ?? "–")}</span></div>`).join("")
+  $("#histo").innerHTML = l.length ? l.map((h) => `<div class="histo-row"><span class="muted">${esc(h.date)}</span><span class="ph">${esc(h.phrase || h.nom || "Sans texte")}<br><span class="muted" style="font-size:14px">${esc(Interprete.historique(h))}</span></span><span class="bar"><i style="width:${Math.max(2, Math.min(100, +h.indice || 0))}%"></i></span><span class="n">${esc(h.indice ?? "–")}</span></div>`).join("")
     : '<p class="muted">Rien encore. Passe au studio, et tes prises s\'afficheront ici.</p>';
 }
 

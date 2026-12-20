@@ -10,6 +10,24 @@ const Pages = (() => {
   // Dans un cadre isolé, l'historique peut être refusé : la navigation marche quand même.
   const adresse = (mode, p) => { try { history[mode]({}, "", "#" + p); } catch (e) {} };
 
+  // Goutte du menu : elle s'étire, se détache de l'onglet quitté et se reforme sous le nouveau.
+  const menu = $(".menu"), [tete, queue] = document.querySelectorAll(".eau-menu i");
+  let ici = null;
+  function couler(anime) {
+    const a = menu.querySelector("a[aria-current]"), avant = ici;
+    if (!a) { ici = null; tete.style.opacity = queue.style.opacity = 0; return; } // Profil : pas d'onglet
+    if (!a.offsetWidth) return; // menu caché : replacée à son retour
+    ici = { x: a.offsetLeft, y: a.offsetTop, w: a.offsetWidth, h: a.offsetHeight };
+    const pos = (r, k = 1, dx = 0) => `translate(${r.x + dx}px,${r.y}px) scale(${k})`;
+    for (const g of [tete, queue]) { g.getAnimations().forEach((x) => x.cancel()); Object.assign(g.style, { opacity: 1, width: ici.w + "px", height: ici.h + "px", transform: pos(ici) }); }
+    if (!anime || calme() || !tete.animate || (avant && avant.x === ici.x)) return;
+    if (!avant) { tete.animate([{ transform: pos(ici, 0) }, { transform: pos(ici) }], { duration: 320, easing: "cubic-bezier(.3,1.5,.5,1)" }); queue.animate([{ opacity: 0 }, { opacity: 0 }], 320); return; }
+    const d = ici.x - avant.x;
+    tete.animate([{ transform: pos(avant), easing: "cubic-bezier(.5,0,.3,1)" }, { transform: pos(avant, .55, d * .6), offset: .42, easing: "cubic-bezier(.2,.8,.3,1)" }, { transform: pos(ici, 1.06), offset: .78 }, { transform: pos(ici) }], 560);
+    queue.animate([{ transform: pos(avant) }, { transform: pos(avant, .5, d * .06), offset: .38, easing: "cubic-bezier(.6,0,.4,1)" }, { transform: pos(ici, .4), offset: .8 }, { transform: pos(ici, .9) }], 560);
+  }
+  new ResizeObserver(() => couler(false)).observe(menu);
+
   function afficher(p, anime) {
     const sens = Math.sign(NOMS.indexOf(p) - NOMS.indexOf(page)), change = p !== page;
     page = p;
@@ -17,6 +35,7 @@ const Pages = (() => {
     for (const el of document.querySelectorAll(".page")) if (!(el.hidden = el.dataset.page !== p)) vue = el;
     for (const a of document.querySelectorAll(".menu a")) a.toggleAttribute("aria-current", a.dataset.aller === p);
     for (const a of document.querySelectorAll(".menu a[aria-current]")) a.setAttribute("aria-current", "page");
+    couler(anime);
     $("#ouvrirCompte").toggleAttribute("data-ici", p === "profil");
     document.title = p === "accueil" ? "Coach voix" : TITRES[p] + " · Coach voix";
     if (!anime) return;

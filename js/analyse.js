@@ -373,12 +373,12 @@ function analyserSignal(canaux, sr, opts = {}) {
 }
 
 const EXERCICES = {
-  fins: ["Fins de phrases qui descendent", "Dis 5 phrases courtes en exagérant la descente sur le dernier mot, comme si tu posais un objet sur une table. Puis normalement : il doit rester une petite descente."],
-  hauteur: ["Revenir à ta voix posée", "Grande expiration, épaules relâchées, un « mmm » détendu, puis commence ta phrase à cette hauteur. Parle 10 % plus lentement."],
-  debit: ["Ralentir", "Une pause d'une seconde après chaque idée. Vise la sensation d'être un peu trop lent : à l'écoute, ça sonne posé."],
-  volume: ["Tenir le volume jusqu'au bout", "Vise ton dernier mot vers un point à 3 mètres. Il doit rester aussi clair que le premier, même s'il descend."],
-  mots: ["Moins de mots, plus de poids", "Garde seulement : décision + une raison au maximum + plan. Redis-la et laisse le silence après."],
-  monotone: ["Un peu plus de vie", "Mets en relief le mot important (un peu plus fort, un peu plus haut), puis laisse retomber la fin."],
+  fins: ["Pose ta voix à la fin", "Dis 5 phrases courtes en laissant tomber ta voix sur le dernier mot, comme si tu posais un verre sur la table. Exagère d'abord, puis refais-le normalement."],
+  hauteur: ["Reviens à ta voix détendue", "Souffle un grand coup, relâche les épaules, fais un « mmm » tranquille, puis commence ta phrase à cette hauteur-là, sans te presser."],
+  debit: ["Prends ton temps", "Laisse une seconde de silence après chaque idée. Ça va te sembler trop lent, mais à l'écoute, ça sonne calme."],
+  volume: ["Garde ta force jusqu'au dernier mot", "Lance ton dernier mot vers quelqu'un à 3 mètres. On doit l'entendre aussi bien que le premier, même si ta voix baisse."],
+  mots: ["Moins de mots, plus de poids", "Garde ta décision, une seule raison, et ce que tu proposes. Redis-la, puis laisse le silence après."],
+  monotone: ["Un peu plus de vie", "Choisis le mot important et appuie dessus, un peu plus fort. Puis laisse retomber ta voix à la fin."],
 };
 
 function calculerScore(res) {

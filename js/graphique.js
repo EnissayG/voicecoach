@@ -1,7 +1,7 @@
 // Graphique d'une prise : volume, hauteur, voix posée et fins de phrases. Utilisé par le studio et par la routine.
 const Graphique = (() => {
-  const HTML = `<div class="chart"><svg role="img" aria-label="Courbe de la hauteur et du volume de la voix"></svg><div class="tip" hidden></div></div>
-    <div class="leg"><span><b style="background:var(--ok)"></b>fin qui descend</span><span><b style="background:var(--bad)"></b>fin qui monte</span><span><b style="background:var(--warn)"></b>fin plate</span><span><b style="background:var(--mute);height:2px"></b>ta voix posée</span></div>`;
+  const HTML = `<p class="hint">Plus les points sont hauts, plus ta voix est aiguë. Le trait de couleur montre comment ta phrase finit.</p><div class="chart"><svg role="img" aria-label="Courbe de la hauteur et du volume de la voix"></svg><div class="tip" hidden></div></div>
+    <div class="leg"><span><b style="background:var(--ok)"></b>se pose à la fin</span><span><b style="background:var(--bad)"></b>remonte, comme une question</span><span><b style="background:var(--warn)"></b>reste en l'air</span><span><b style="background:var(--mute);height:2px"></b>ta voix posée</span></div>`;
 
   function dessiner(hote, res) {
     const svg = hote.querySelector("svg"), tip = hote.querySelector(".tip");
@@ -22,14 +22,14 @@ const Graphique = (() => {
     for (const p of res.phrases) o += `<rect x="${X(p.debut)}" y="${top}" width="${Math.max(1, X(p.fin) - X(p.debut))}" height="${py1 - top}" fill="var(--mist)"/>`;
     for (const s of res.ignores) o += `<rect x="${X(s.debut)}" y="${top}" width="${Math.max(1, X(s.fin) - X(s.debut))}" height="${py1 - top}" fill="var(--grid)" opacity=".6"/>`;
     const ticks = [60, 70, 80, 90, 100, 110, 120, 140, 160, 180, 200, 250, 300, 350].filter((h) => { const s = hzVersSt(h); return s >= lo && s <= hi; });
-    for (const h of ticks) { const y = Y(hzVersSt(h)); o += `<line x1="${ml}" x2="${W - mr}" y1="${y}" y2="${y}" stroke="var(--grid)"/><text x="${ml - 6}" y="${y + 4}" text-anchor="end" font-size="11" fill="var(--mute)">${h}</text>`; }
-    o += `<text x="${ml - 6}" y="${py0 - 2}" text-anchor="end" font-size="11" fill="var(--mute)">Hz</text>`;
+    for (const h of ticks) { const y = Y(hzVersSt(h)); o += `<line x1="${ml}" x2="${W - mr}" y1="${y}" y2="${y}" stroke="var(--grid)"/>`; }
+    for (const [mot, y] of [["aigu", py0 + 10], ["grave", py1 - 2]]) o += `<text x="${ml - 6}" y="${y}" text-anchor="end" font-size="11" fill="var(--mute)">${mot}</text>`;
     const pas = t1 > 40 ? 10 : t1 > 12 ? 5 : t1 > 5 ? 2 : 1;
     for (let s = 0; s <= t1; s += pas) o += `<text x="${X(s)}" y="${H - 8}" text-anchor="middle" font-size="11" fill="var(--mute)">${s} s</text>`;
     let pv = "";
     for (let k = 0; k < t.length; k += 2) pv += (k ? "L" : "M") + X(t[k]).toFixed(1) + " " + Yv(Math.max(db[k], dbMin)).toFixed(1);
     o += `<path d="${pv}" fill="none" stroke="var(--mute)" stroke-width="1.2" opacity=".8"/>`;
-    o += `<text x="${ml - 6}" y="${top + 10}" text-anchor="end" font-size="11" fill="var(--mute)">vol.</text>`;
+    o += `<text x="${ml - 6}" y="${top + 10}" text-anchor="end" font-size="11" fill="var(--mute)">force</text>`;
     if (ref !== null) o += `<line x1="${ml}" x2="${W - mr}" y1="${Y(ref)}" y2="${Y(ref)}" stroke="var(--mute)" stroke-dasharray="5 4" stroke-width="1.4"/><text x="${W - mr}" y="${Y(ref) - 5}" text-anchor="end" font-size="11" fill="var(--mute)">ta voix posée</text>`;
     let pts = "";
     for (let k = 0; k < t.length; k++) if (!Number.isNaN(st[k])) pts += `M${X(t[k]).toFixed(1)} ${Y(st[k]).toFixed(1)}h0`;
@@ -51,7 +51,7 @@ const Graphique = (() => {
       let k = Math.max(0, Math.min(t.length - 1, Math.round((tt - t[0]) / 0.01)));
       const ph = res.phrases.find((p) => tt >= p.debut && tt <= p.fin);
       const hz = Number.isNaN(st[k]) ? null : stVersHz(st[k]);
-      tip.textContent = fr(tt) + " s" + (hz ? " · " + fr(hz, 0) + " Hz" : " · pas de voix") + (ph ? " · phrase " + ph.numero + (ph.finVoix ? " " + FL[ph.finVoix.direction] : "") : "");
+      tip.textContent = fr(tt) + " s" + (!hz ? " · silence" : ref === null ? "" : st[k] - ref > REP.hautOk ? " · plus haut que d'habitude" : st[k] - ref < -REP.hautOk ? " · plus bas que d'habitude" : " · ta hauteur habituelle");
       tip.hidden = false;
       tip.style.left = Math.min(Math.max(x, 80), r.width - 80) + "px";
       tip.style.top = (hz ? Y(st[k]) : py0) + "px";

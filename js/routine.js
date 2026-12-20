@@ -1,7 +1,7 @@
 // Routine du jour (environ 10 minutes) : échauffement, échelle, phrases du jour, mini-scénario, bilan.
 // Partie 1 : calculs purs (aucun DOM), testables sous Node : tests/test-routine.js.
 // Partie 2 : parcours guidé dans la page.
-const RoutineCalc = ((M) => {
+const RoutineCalc = ((M, I) => {
   const CATEGORIES = ["dire-non", "limite", "prix", "assumer", "opinion", "demander", "relation", "premier-date", "recadrer"];
   const NOMS_CAT = {
     "dire-non": "Dire non", limite: "Poser une limite", prix: "Défendre son prix", assumer: "Assumer",
@@ -87,22 +87,16 @@ const RoutineCalc = ((M) => {
     return f.length ? f[f.length - 1].finVoix : null;
   };
 
+  // Les seuils décident ; le texte, en mots simples, vient d'interprete.js.
   function criteres(res) {
-    const c = [];
-    const fin = derniereFin(res);
-    c.push({ cle: "fin", ok: fin ? fin.direction === "descend" : null,
-      texte: fin ? `Dernière fin d'énoncé : ${M.FL[fin.direction]}` + (fin.direction === "descend" ? "" : " (elle doit descendre)") : "Dernière fin d'énoncé : pas assez de voix pour juger" });
-    const e = res.hauteur.ecartSt;
-    c.push({ cle: "hauteur", ok: e === undefined ? null : e <= SEUILS.hauteurSt,
-      texte: e === undefined ? "Hauteur : non notée tant que ta voix posée n'est pas calibrée"
-        : `Hauteur : ${M.fr(Math.abs(e))} demi-ton ${e >= 0 ? "au-dessus" : "en dessous"} de ta voix posée` + (e > SEUILS.hauteurSt ? " (vise 1 au maximum)" : "") });
-    const a = res.debit.articulation;
-    c.push({ cle: "debit", ok: a < SEUILS.articulation, texte: `Vitesse : ${M.fr(a)} syllabes/s` + (a < SEUILS.articulation ? "" : " (vise moins de 5,5)") });
-    const p = res.pauseDecision;
-    const ecrites = nbPhrasesEcrites(res.texte ? res.texte.texte : "");
-    if (p !== null && p !== undefined) c.push({ cle: "pause", ok: p >= SEUILS.pause, texte: `Pause après la décision : ${M.fr(p)} s` + (p >= SEUILS.pause ? "" : " (vise 0,7 s ou plus)") });
-    else if (ecrites >= 2) c.push({ cle: "pause", ok: false, texte: "Pause après la décision : pas de vraie pause entendue (vise 0,7 s ou plus)" });
-    if (res.texte) c.push({ cle: "tics", ok: res.texte.total === 0, texte: res.texte.total ? `${res.texte.total} tic(s) ou atténuateur(s) dans le texte` : "Aucun tic" });
+    const c = [], fin = derniereFin(res), e = res.hauteur.ecartSt, p = res.pauseDecision;
+    const noter = (cle, ok, plus) => c.push({ cle, ok, texte: I.critere(Object.assign({ cle, ok }, plus)), ...plus });
+    noter("fin", fin ? fin.direction === "descend" : null, { dir: fin ? fin.direction : null });
+    noter("hauteur", e === undefined ? null : e <= SEUILS.hauteurSt);
+    noter("debit", res.debit.articulation < SEUILS.articulation);
+    if (p !== null && p !== undefined) noter("pause", p >= SEUILS.pause);
+    else if (nbPhrasesEcrites(res.texte ? res.texte.texte : "") >= 2) noter("pause", false); // deux phrases écrites, aucune vraie pause entendue
+    if (res.texte) noter("tics", res.texte.total === 0, { mots: I.motsTrouves(res) });
     return c;
   }
   const reussie = (crit) => crit.every((x) => x.ok !== false) && crit.some((x) => x.ok === true);
@@ -132,11 +126,11 @@ const RoutineCalc = ((M) => {
     if (!question || !plate || !affirmee) return null;
     const v = (p) => (p.variation === null ? Infinity : p.variation);
     const ok = affirmee.direction === "descend" && v(affirmee) < v(question) && v(affirmee) < v(plate);
-    return { ok, texte: ok ? "La prise affirmée est celle qui descend le plus" : "La prise affirmée doit être celle qui descend le plus" };
+    return { ok, texte: I.critere({ cle: "echelle", ok }) };
   }
 
   // ---------- Bilan ----------
-  const PAUSE_EX = ["Tenir la pause après la décision", "Dis ta décision, compte « un, deux » dans ta tête, puis seulement la suite. Le silence donne du poids à ce qui précède."];
+  const PAUSE_EX = ["Laisse un silence après ta décision", "Dis ta décision, compte « un, deux » dans ta tête, puis seulement la suite. Le silence donne du poids à ce que tu viens de dire."];
   const EX_CRIT = { fin: "fins", hauteur: "hauteur", debit: "debit", tics: "mots" };
   const moy = (l) => (l.length ? l.reduce((s, v) => s + v, 0) / l.length : null);
 
@@ -164,7 +158,7 @@ const RoutineCalc = ((M) => {
     if (pire) {
       const ex = pire[0] === "pause" ? PAUSE_EX : M.EXERCICES[EX_CRIT[pire[0]]];
       b.priorite = { cle: pire[0], titre: ex[0], exercice: ex[1], echecs: pire[1] };
-    } else b.priorite = { cle: null, titre: "Garder le cap", exercice: "Tous les critères sont atteints : demain, la routine montera d'un niveau dans les catégories réussies." };
+    } else b.priorite = { cle: null, titre: "Garder le cap", exercice: "Tu as tout réussi. Continue comme ça : les phrases deviendront plus difficiles." };
     return b;
   }
 
@@ -208,7 +202,7 @@ const RoutineCalc = ((M) => {
   }
 
   return { CATEGORIES, NOMS_CAT, SEUILS, jourCle, numJour, niveaux, choisirDuJour, criteres, reussie, resumePrise, evaluerEchelle, bilan, texteBilan, serie, parSeance, finsParCategorie, nbPhrasesEcrites };
-})(typeof module !== "undefined" && typeof require !== "undefined" ? require("./analyse.js") : { FL, fr, EXERCICES });
+})(typeof module !== "undefined" && typeof require !== "undefined" ? require("./analyse.js") : { FL, fr, EXERCICES }, typeof module !== "undefined" && typeof require !== "undefined" ? require("./interprete.js") : Interprete);
 
 if (typeof module !== "undefined") module.exports = RoutineCalc;
 
@@ -354,17 +348,17 @@ const Routine = typeof document === "undefined" ? null : (() => {
     const p = Profil.lire();
     return analyserSignal(canaux, sr, { texte, refHz: p ? p.refHz : undefined, refArt: p && p.refArt ? p.refArt : undefined });
   };
-  function condense(res, blob) {
-    const finP = res.phrases.filter((p) => p.finEnonce && p.finVoix).pop(), fin = finP ? finP.finVoix : null;
-    const crit = R.criteres(res), ok = R.reussie(crit);
+  // Ce qu'on entend, en clair : score, impression, points réussis ou à reprendre. Les chiffres sont dans le bilan à copier.
+  function condense(res, blob, { suite = true } = {}) {
+    const crit = R.criteres(res), ok = R.reussie(crit), im = Interprete.impression(crit), i = res.score.indice;
     const url = URL.createObjectURL(blob); s.urls.push(url);
     return `<div class="condense">
-        <div class="indice-mini num" aria-label="Indice ${res.score.indice ?? "non calculé"} sur 100">${res.score.indice ?? "–"}<small>/100</small></div>
-        <div><p>${fin ? FL[fin.direction] : "fin n/d"} · ${fr(res.debit.articulation)} syll./s${res.pauseDecision !== null ? " · pause " + fr(res.pauseDecision) + " s" : ""}${res.hauteur.ecartSt !== undefined ? ` · ${res.hauteur.ecartSt >= 0 ? "+" : "−"}${fr(Math.abs(res.hauteur.ecartSt))} demi-ton` : ""}</p>
+        <div class="indice-mini num" aria-label="Score ${i ?? "non calculé"} sur 100">${i ?? "–"}<small>/100</small><span class="niveau">${Interprete.niveau(i)}</span></div>
+        <div><p class="impression">${esc(im.titre)}</p>
         <audio controls preload="none" src="${url}"></audio></div>
       </div>
       ${criteresHtml(crit)}
-      <p class="verdict-etape">${ok ? ICONES.ok + "<span><strong>Réussi !</strong> Refais-la ou passe à la suite.</span>" : ICONES.moyen + "<span>Presque. Vise le point orange et refais-la, ou passe à la suite.</span>"}</p>`;
+      ${suite ? `<p class="verdict-etape">${ok ? ICONES.ok + "<span><strong>Réussi !</strong> Refais-la ou passe à la suite.</span>" : ICONES.moyen + `<span><strong>Essaie ça :</strong> ${esc(im.conseil)}</span>`}</p>` : ""}`;
   }
   // Même graphique que dans le studio, sous l'analyse condensée. Plié ou déplié : le choix vaut pour les prises suivantes.
   function ajouterGraphe(zone, res) {
@@ -378,25 +372,41 @@ const Routine = typeof document === "undefined" ? null : (() => {
     Graphique.creer(hote, res);
     b.addEventListener("click", () => montrer(s.graphe = hote.hidden));
   }
-  const blocPhrase = (p, { montrerContexte = true } = {}) => `
-      ${montrerContexte ? `<p class="contexte"><span class="muted">On te dit :</span> « ${esc(p.contexte)} »</p>` : ""}
-      <p class="modele">${esc(p.phrase)}</p>
-      <p class="hint"><strong>Objectif :</strong> ${esc(p.objectif)}</p>
-      <button type="button" class="discret" data-faible aria-expanded="false">Voir la version faible</button>
-      <p class="faible" hidden><span class="muted">À éviter :</span> « ${esc(p.version_faible)} »</p>`;
+  // ---------- Conversation : à gauche ce qu'on te dit, à droite ce que tu dis ; les conseils restent en dehors des bulles ----------
+  const scene = (t) => (t ? `<p class="scene">${esc(t)}</p>` : "");
+  // « (Elle soupire.) Laisse faire. » : la parenthèse raconte la scène, le reste est dit.
+  function bulleAutre(qui, texte) {
+    const m = texte.match(/^\s*(?:\(([^)]*)\))?\s*([^(]*)(?:\(([^)]*)\))?\s*$/) || [null, "", texte, ""];
+    return scene(m[1]) + (m[2].trim() ? `<div class="rep eux"><p class="qui">${esc(qui)}</p><p class="dit">${esc(m[2].trim())}</p></div>` : "") + scene(m[3]);
+  }
+  // Repères dans ta phrase : le silence après la décision, et le dernier mot où la voix descend.
+  function marquer(t) {
+    const m = t.match(/^([^.!?…]+[.!?…]+)\s+(.+)$/), fin = m ? m[2] : t;
+    const d = fin.match(/^(.*?)((?:\d[\d\s]*)?\S+?)([\s.!?…]*)$/);
+    return (m ? `${esc(m[1])} <i class="silence" role="img" aria-label="(silence)"></i> ` : "") + `${esc(d[1])}<b class="baisse">${esc(d[2] + d[3].trimEnd())}</b>`;
+  }
+  const bulleMoi = (texte, { titre = "Toi, à voix haute", marques = true } = {}) => `<div class="rep moi"><p class="qui">${titre}</p><p class="dit modele">${marques ? marquer(texte) : esc(texte)}</p></div>`;
+  const guide = (texte, conseil, plus = "") => `<div class="guide"><p class="guide-titre">Comment le dire</p>
+      <p class="reperes">${/[.!?…]\s+\S/.test(texte) ? '<span><i class="silence"></i> une seconde de silence</span>' : ""}<span><b class="baisse">mot</b> ta voix descend</span></p>
+      <p>${esc(conseil)}</p>${plus}</div>`;
+  const faible = (p) => `<button type="button" class="discret" data-faible aria-expanded="false">Voir ce qu'il vaut mieux éviter</button>
+      <p class="faible" hidden>${esc(p.version_faible)}</p>`;
+  const blocPhrase = (p) => `<div class="echange">${bulleAutre("On te dit", p.contexte)}${bulleMoi(p.phrase)}</div>
+      <div class="hote-prise"></div><div class="res-prise"></div>
+      ${guide(p.phrase, p.objectif, faible(p))}`;
   function brancherFaible(zone) {
     const b = zone.querySelector("[data-faible]");
     if (!b) return;
     b.addEventListener("click", () => {
       const f = zone.querySelector(".faible"), ouvert = f.hidden;
       f.hidden = !ouvert; b.setAttribute("aria-expanded", String(ouvert));
-      b.textContent = ouvert ? "Cacher la version faible" : "Voir la version faible";
+      b.textContent = ouvert ? "Cacher" : "Voir ce qu'il vaut mieux éviter";
     });
   }
   function priseSimple(zone, et, texteFn, extra, meta) {
     const hote = zone.querySelector(".hote-prise"), out = zone.querySelector(".res-prise");
     s.widgets.push(creerPrise(hote, {
-      maxS: 30,
+      maxS: 30, libelle: "Répondre",
       surAudio: (son) => { traiter(son); if (!meta.source) s.sons[et.cle] = son; },
     }));
     // ts : seulement pour réanalyser la même prise avec un autre texte (ce n'est pas une nouvelle tentative).
@@ -411,6 +421,7 @@ const Routine = typeof document === "undefined" ? null : (() => {
       noterEtape(et.cle, r);
       Seances.noterPrise(s.session, et.cle, r, texte);
       marquerFait();
+      if (!ts) out.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
     }
     return traiter;
   }
@@ -419,27 +430,26 @@ const Routine = typeof document === "undefined" ? null : (() => {
 
   function rendreEchauffement(zone, et) {
     zone.innerHTML = `<h3>Échauffement</h3>
-      <p class="consigne">Souffle un grand coup, relâche les épaules. Fais un « mmm » bouche fermée pendant 3 secondes, puis parle à cette hauteur-là.</p>
-      ${blocPhrase(et.phrase)}
-      <div class="hote-prise"></div><div class="res-prise"></div>`;
+      <div class="guide"><p class="guide-titre">Avant de parler</p><p>Souffle un grand coup, relâche les épaules. Fais un « mmm » bouche fermée pendant 3 secondes, puis parle à cette hauteur-là.</p></div>
+      ${blocPhrase(et.phrase)}`;
     brancherFaible(zone);
     priseSimple(zone, et, () => et.phrase.phrase, { categorie: et.phrase.categorie, niveau: et.phrase.niveau, phraseId: et.phrase.id },
       Object.assign({ etape: "echauffement", position: 1, total: 1 }, metaPhrase(et.phrase)));
   }
 
   function rendreEchelle(zone, et) {
-    const V = [["question", "1. Comme une question", "La fin monte, comme si tu demandais la permission."], ["plate", "2. Plate", "Voix de robot : la fin ne bouge pas."], ["affirmee", "3. Affirmée", "La fin descend, comme quand tu poses un verre sur la table."]];
+    const V = [["question", "1. Comme une question", "Ta voix monte à la fin, comme si tu demandais la permission.", "M4 22C24 24 38 20 56 5"], ["plate", "2. Plate", "Voix de robot : elle ne bouge pas, même à la fin.", "M4 14H56"], ["affirmee", "3. Affirmée", "Ta voix descend à la fin, comme quand tu poses un verre sur la table.", "M4 6C24 4 38 8 56 23"]];
     zone.innerHTML = `<h3>Échelle</h3>
-      <p>La même phrase, trois fois. C'est l'affirmée qui doit descendre le plus.</p>
-      <p class="modele">${esc(et.phrase.phrase)}</p>
-      ${V.map(([k, t, a]) => `<div class="sous-prise" data-v="${k}"><h3>${t}</h3><p class="hint">${a}</p><div class="hote-prise"></div></div>`).join("")}
+      <p>Dis la même phrase trois fois, de trois façons. Tu vas entendre la différence.</p>
+      <div class="echange">${bulleMoi(et.phrase.phrase, { titre: "Toi, à voix haute, trois fois", marques: false })}</div>
+      ${V.map(([k, t, a, c]) => `<div class="sous-prise" data-v="${k}"><div class="facon"><svg viewBox="0 0 60 28" aria-hidden="true"><path d="${c}"/></svg><div><h3>${t}</h3><p class="hint">${a}</p></div></div><div class="hote-prise"></div></div>`).join("")}
       <div class="echelle-res" aria-live="polite"></div>
       <div class="res-prise"></div>`;
     const res3 = s.echelle;
     const majTableau = () => {
       zone.querySelector(".echelle-res").innerHTML = `<div class="trois">${V.map(([k, t]) => {
         const p = res3[k];
-        return `<div class="trois-c"><p class="muted">${t.slice(3)}</p><p class="num gros-n">${p ? p.indice ?? "–" : "…"}</p><p>${p ? (p.direction ? FL[p.direction] : "fin n/d") + (p.variation !== null ? `<br><small>${p.variation >= 0 ? "+" : "−"}${fr(Math.abs(p.variation))} demi-ton</small>` : "") : "à faire"}</p></div>`;
+        return `<div class="trois-c"><p class="muted">${t.slice(3)}</p><p class="num gros-n">${p ? p.indice ?? "–" : "…"}</p><p>${p ? { monte: "monte à la fin", descend: "descend à la fin", plat: "reste plate" }[p.direction] || "fin pas entendue" : "à faire"}</p></div>`;
       }).join("")}</div>`;
       const ev = R.evaluerEchelle(res3);
       if (ev) {
@@ -462,7 +472,7 @@ const Routine = typeof document === "undefined" ? null : (() => {
           noterDetail(res, Object.assign({ cle: `${et.cle}-${k}`, etape: "echelle", position: V.findIndex((v) => v[0] === k) + 1, total: V.length, consigne: k, texte: et.phrase.phrase }, metaPhrase(et.phrase), { contexte: null }), res3[k].ts);
           if (s.session.etapes.length) sauverSession();
           Seances.noterPrise(s.session, `${et.cle}-${k}`, res3[k], et.phrase.phrase);
-          sortie.innerHTML = k === "affirmee" ? condense(res, blob).replace(/<p class="verdict-etape">[\s\S]*<\/p>/, "") : "";
+          sortie.innerHTML = k === "affirmee" ? condense(res, blob, { suite: false }) : "";
           ajouterGraphe(sortie, res);
           majTableau();
         },
@@ -474,8 +484,7 @@ const Routine = typeof document === "undefined" ? null : (() => {
   function rendrePhrase(zone, et) {
     const p = et.phrase;
     zone.innerHTML = `<h3>Phrase ${et.k + 1} sur ${s.choix.phrases.length} · ${esc(R.NOMS_CAT[p.categorie])} <span class="pastille">niveau ${p.niveau}</span></h3>
-      ${blocPhrase(p)}
-      <div class="hote-prise"></div><div class="res-prise"></div>`;
+      ${blocPhrase(p)}`;
     brancherFaible(zone);
     priseSimple(zone, et, () => p.phrase, { categorie: p.categorie, niveau: p.niveau, phraseId: p.id },
       Object.assign({ etape: "phrases", position: et.k + 1, total: s.choix.phrases.length }, metaPhrase(p)));
@@ -485,13 +494,10 @@ const Routine = typeof document === "undefined" ? null : (() => {
     const sc = et.scenario, r = et.replique;
     const note = priseGardee(et.cle);
     zone.innerHTML = `<h3>${esc(sc.titre)} · réplique ${et.k + 1} sur ${sc.repliques.length}</h3>
-      ${et.k === 0 ? `<p class="hint">${esc(sc.mise_en_situation)}</p>` : ""}
-      <p class="contexte"><span class="muted">${esc(sc.personnage)} :</span> « ${esc(r.autre)} »</p>
-      <p class="hint"><strong>Réponse modèle :</strong> ${esc(r.reponse)}</p>
-      <p class="hint"><strong>Objectif vocal :</strong> ${esc(r.objectif)}</p>
-      <p class="hint"><strong>Piège à éviter :</strong> ${esc(r.piege)}</p>
+      <div class="echange">${et.k === 0 ? scene(sc.mise_en_situation) : ""}${bulleAutre(sc.personnage, r.autre)}${bulleMoi(r.reponse, { titre: "Toi, à voix haute (ou dans tes mots)" })}</div>
       <div class="hote-prise"></div>
-      <label class="l" for="repTexte">Ce que j'ai dit <span class="muted" style="font-weight:400">(facultatif, pour repérer les tics)</span></label>
+      ${guide(r.reponse, r.objectif, `<p><strong>Évite de :</strong> ${esc(r.piege[0].toLowerCase() + r.piege.slice(1))}</p>`)}
+      <label class="l" for="repTexte">Ce que j'ai dit <span class="muted" style="font-weight:400">(facultatif, pour repérer les mots de trop)</span></label>
       <textarea id="repTexte" rows="2" maxlength="500" placeholder="Tes mots exacts, avant ou après la prise">${esc((note && note.texte) || "")}</textarea>
       <div class="row" style="margin-top:8px"><button type="button" id="repModele">J'ai dit la réponse modèle</button><button type="button" id="repDicte" hidden>Dicter</button></div>
       <p class="hint" id="repEtat" role="status"></p>
@@ -505,7 +511,7 @@ const Routine = typeof document === "undefined" ? null : (() => {
       clearTimeout(minuterie); s.enAttente = null;
       const son = s.sons[et.cle], p = priseGardee(et.cle);
       if (!p || (p.texte || "") === champ.value.trim()) return;
-      if (!son) { etat.textContent = "Je n'ai plus le son de cette prise. Refais-la pour que je compte les tics."; return; }
+      if (!son) { etat.textContent = "Je n'ai plus le son de cette prise. Refais-la pour que je cherche les mots de trop."; return; }
       try { traiter(son, son.ts); etat.textContent = "C'est refait avec tes mots."; } catch (e) { etat.textContent = e.message; }
     };
     champ.addEventListener("input", () => { clearTimeout(minuterie); etat.textContent = ""; s.enAttente = reanalyser; minuterie = setTimeout(reanalyser, 900); });
@@ -523,27 +529,17 @@ const Routine = typeof document === "undefined" ? null : (() => {
       sauverSession();
     }
     const prec = precedente(s.session);
-    const b = R.bilan(s.session, prec), txt = R.texteBilan(b, s.cle);
-    const comp = (v, p, unite = "", inv = false) => {
-      if (v === null || v === undefined || p === null || p === undefined) return "";
-      const d = v - p;
-      if (Math.abs(d) < 0.05) return ' <span class="muted">(stable)</span>';
-      const mieux = inv ? d < 0 : d > 0;
-      return ` <span class="muted">(${d > 0 ? "+" : "−"}${fr(Math.abs(d), unite === "" ? 0 : 1)}${unite} ${mieux ? "▲ mieux" : "▼ moins bien"} que la dernière fois)</span>`;
-    };
-    const pp = b.precedent;
+    const b = R.bilan(s.session, prec), txt = R.texteBilan(b, s.cle).replace("\n", `\n\n${Interprete.texteBilan(b, R.SEUILS)}\n\nLES CHIFFRES\n`);
     zone.innerHTML = `<h3>Bilan de la séance</h3>
       ${b.nbPrises ? `<ul class="lignes bilan">
-        <li>${ICONES.info}<strong>Indice moyen</strong><span>${b.indiceMoyen ?? "n/d"}/100${pp ? comp(b.indiceMoyen, pp.indiceMoyen) : ""}</span></li>
-        <li>${ICONES[b.finsTotal && b.finsDescend === b.finsTotal ? "ok" : "moyen"]}<strong>Fins ↘</strong><span>${b.finsDescend} sur ${b.finsTotal}${pp && pp.finsTotal ? ` <span class="muted">(dernière fois : ${pp.finsDescend} sur ${pp.finsTotal})</span>` : ""}</span></li>
-        <li>${ICONES[b.debitMoyen !== null && b.debitMoyen < 5.5 ? "ok" : "moyen"]}<strong>Débit moyen</strong><span>${fr(b.debitMoyen)} syllabes/s${pp ? comp(b.debitMoyen, pp.debitMoyen, "", true) : ""}</span></li>
-        <li>${ICONES[b.pauseMoyenne === null ? "info" : b.pauseMoyenne >= 0.7 ? "ok" : "moyen"]}<strong>Pause après la décision</strong><span>${b.pauseMoyenne === null ? "pas mesurée" : fr(b.pauseMoyenne) + " s en moyenne"}${pp ? comp(b.pauseMoyenne, pp.pauseMoyenne, " s") : ""}</span></li>
+        ${Interprete.bilan(b, R.SEUILS).map((l) => `<li>${ICONES[l.etat]}<strong>${esc(l.label)}</strong><span>${esc(l.texte)}</span></li>`).join("")}
         <li>${ICONES.info}<strong>Étapes réussies</strong><span>${b.reussies} sur ${s.etapes.length - 1}</span></li>
       </ul>
-      ${pp ? "" : '<p class="hint">C\'est ta première séance. La prochaine fois, je compare.</p>'}
-      <h3 style="margin-top:16px">Priorité n° 1 pour demain</h3>
+      ${b.precedent ? "" : '<p class="hint">C\'est ta première séance. La prochaine fois, je compare.</p>'}
+      <h3 style="margin-top:16px">À travailler demain</h3>
       <div class="prio-bilan"><h3>${esc(b.priorite.titre)}</h3><p>${esc(b.priorite.exercice)}</p></div>
       <div class="row copie-actions" style="margin-top:12px"><button type="button" id="copierBilan">Copier le bilan court</button><button type="button" class="main" id="copierDetail">Copier le bilan détaillé</button><button type="button" class="partager" hidden>Partager</button></div>
+      <p class="hint">Les chiffres exacts sont dans le bilan copié.</p>
       ${PIED_COPIE}`
       : '<p>Je ne t\'ai pas encore entendu. Reviens en arrière et enregistre une phrase.</p>'}`;
     if (b.nbPrises) {
@@ -605,9 +601,9 @@ const Routine = typeof document === "undefined" ? null : (() => {
       <div>
         <p class="serie"><span class="num">${n}</span> jour${n > 1 ? "s" : ""} de suite</p>
         <p class="hint">${n ? (faiteAuj ? "C'est fait pour aujourd'hui. À demain !" : "Une routine aujourd'hui et ta série continue.") : "Une routine aujourd'hui et ta série démarre."}</p>
-        <h3 style="margin-top:18px">Indice moyen par séance</h3>
+        <h3 style="margin-top:18px">Ton score, séance par séance</h3>
         <p class="hint">Les ${barres.length} dernière${barres.length > 1 ? "s" : ""} séance${barres.length > 1 ? "s" : ""}, sur 100.</p>
-        <ol class="barres" aria-label="Indice moyen par séance">
+        <ol class="barres" aria-label="Score moyen par séance">
           ${barres.map((b, i) => `<li tabindex="0" aria-label="${esc(dateCourte(b.date))} : ${b.indice ?? "n/d"} sur 100">
             <span class="b-zone"><i style="height:${Math.max(2, b.indice || 0)}%"></i>${i === barres.length - 1 ? `<span class="b-val num">${b.indice ?? "–"}</span>` : ""}</span>
             <span class="b-tip" aria-hidden="true">${esc(dateCourte(b.date))} · ${b.indice ?? "n/d"}/100</span>
@@ -616,14 +612,14 @@ const Routine = typeof document === "undefined" ? null : (() => {
         </ol>
       </div>
       <div>
-        <h3>Fins ↘ par catégorie</h3>
-        <p class="hint">Combien de fois ta fin descend, par type de phrase.</p>
+        <h3>Là où tu sonnes solide</h3>
+        <p class="hint">Combien de fois ta voix se pose à la fin, selon la situation.</p>
         ${cats.length ? cats.map((c) => `<div class="histo-row cat-row"><span>${esc(c.nom)}</span><span class="bar"><i style="width:${Math.max(2, Math.round(100 * c.taux))}%"></i></span><span class="n">${Math.round(100 * c.taux)} %</span><span class="muted cat-n">${c.descend} sur ${c.total}</span></div>`).join("") : '<p class="muted">Pas encore de données.</p>'}
       </div>
     </div>
     <details class="seances"${ouverte ? " open" : ""}><summary>Séances passées (${passees.length})</summary>
       ${passees.map((x) => `<div class="seance" data-id="${esc(x.id)}">
-        <p><strong>${esc(dateCourte(x.date))}</strong> <span class="muted">${x.debut ? new Date(x.debut).toLocaleTimeString("fr-CA", { hour: "2-digit", minute: "2-digit" }) + " · " : ""}indice ${R.bilan(x, null).indiceMoyen ?? "n/d"}/100${x.termine ? "" : " · non terminée"}</span></p>
+        <p><strong>${esc(dateCourte(x.date))}</strong> <span class="muted">${x.debut ? new Date(x.debut).toLocaleTimeString("fr-CA", { hour: "2-digit", minute: "2-digit" }) + " · " : ""}score ${R.bilan(x, null).indiceMoyen ?? "n/d"}/100${x.termine ? "" : " · non terminée"}</span></p>
         ${BilanDetail.disponible(x) ? `<div class="row"><button type="button" class="detail">Copier le bilan détaillé</button><button type="button" class="partager" hidden>Partager</button></div>${PIED_COPIE}` : `<p class="hint">${BilanDetail.INDISPONIBLE}</p>`}
       </div>`).join("")}
     </details>`;
