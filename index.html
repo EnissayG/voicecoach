@@ -68,7 +68,7 @@
 </div>
 
 <div class="page" data-page="exercices" hidden>
-<section class="band titre"><div class="wrap tete-ex"><div><h2 tabindex="-1">Exercices</h2><p class="sub">Pratique ce que tu veux, quand tu veux. Ta routine du jour ne bouge pas.</p></div><button id="auHasard" type="button" class="main grand">Surprends-moi</button></div></section>
+<section class="band titre"><div class="wrap tete-ex"><div><h2 tabindex="-1">Exercices</h2><p class="sub">Suis la routine du jour, ou pratique ce que tu veux, quand tu veux.</p></div><button id="auHasard" type="button" class="main grand">Surprends-moi</button></div></section>
 <div class="band"><div id="exercicesListe" class="liste-ex"></div></div>
 </div>
 
@@ -231,6 +231,18 @@
         <button id="microChange" type="button" class="discret">J'ai changé de micro</button>
       </div>
     </div>
+    </div>
+    <div id="zoneEffacer" class="card" hidden>
+      <h2>Recommencer à zéro</h2>
+      <p class="sub">Efface ta voix posée, tes routines, tes exercices et ton journal. Ton compte, ton nom et ta photo restent.</p>
+      <button id="effacer" type="button" class="danger">Effacer mes données</button>
+      <div id="effacerConfirmer" class="confirmer" role="group" aria-labelledby="effacerTitre" hidden>
+        <p id="effacerTitre"><strong>On efface tout&nbsp;? C'est définitif.</strong></p>
+        <p id="effacerPortee"></p>
+        <div class="row"><button id="effacerNon" type="button">Non, je garde tout</button><button id="effacerOui" type="button" class="danger">Oui, tout effacer</button></div>
+        <button id="effacerPdf" type="button" class="discret">Garder un rapport PDF avant</button>
+      </div>
+      <p id="effacerMsg" class="hint" role="status"></p>
     </div>
   </div>
 </section>

@@ -116,7 +116,7 @@ const Donnees = (() => {
   // ---------- Exercices libres : { identifiant: { score, ok } }, le meilleur score de chacun. Reste sur cet appareil. ----------
   const Progres = {
     lire: () => lire(CLES.exercices, {}),
-    noter(id, score, ok) { const p = Progres.lire(), a = p[id] || {}; p[id] = { score: Math.max(score, a.score || 0), ok: !!(ok || a.ok) }; ecrire(CLES.exercices, p); },
+    noter(id, score, ok) { const p = Progres.lire(), a = p[id] || {}; p[id] = { score: Math.max(score, a.score || 0), ok: !!(ok || a.ok), ts: Date.now() }; ecrire(CLES.exercices, p); },
   };
 
   // ---------- Séances de la routine : { id, date, debut, fin, termine, etapes, prises, voix, calibration } ----------
@@ -194,7 +194,10 @@ const Donnees = (() => {
   // ---------- Synchronisation ----------
   // Range les lignes reçues de Supabase. Ce qui attend d'être envoyé d'ici n'est pas écrasé.
   function recevoir(table, lignes) {
+    const efface = Sync.lire().efface || 0;
     for (const l of lignes) {
+      if (table === "seances" && l.id === REPERE) continue;
+      if (table !== "profils" && Date.parse(l.modifie_le) <= efface) continue; // d'avant une remise à zéro
       const attend = File.a(table, l.id || "");
       if (table === "seances") {
         const recue = deLigne.seances(l), ici = Seances.lire().find((x) => x.id === recue.id);
@@ -238,6 +241,23 @@ const Donnees = (() => {
     },
   };
 
+  // ---------- Remise à zéro ----------
+  // Dans Supabase, la séance « 0 » retient la date de la dernière remise à zéro : chaque appareil du compte, même resté
+  // hors ligne, efface alors ce qu'il a d'avant cette date au lieu de le renvoyer.
+  const REPERE = "0";
+  const ligneRepere = (quand) => ({ id: REPERE, jour: iso(quand).slice(0, 10), debut: iso(quand), fin: null, termine: true, etapes: [], modifie_le: iso(quand) });
+  function effacerAvant(quand) {
+    const apres = (v) => new Date(v || 0).getTime() > quand, p = lire(CLES.profil, null), a = lire(CLES.analyses, {});
+    if (p && !apres(p.corrigeLe || p.date)) { try { localStorage.removeItem(CLES.profil); } catch (e) {} }
+    ecrire(CLES.calibrations, Profil.historique().filter((x) => apres(x.date)));
+    ecrire(CLES.analyses, { histo: liste(a.histo).filter((x) => apres(x.ts)) });
+    ecrire(CLES.seances, Seances.lire().filter((x) => apres(x.debut)));
+    ecrire(CLES.exercices, Object.fromEntries(Object.entries(Progres.lire()).filter(([, x]) => apres(x.ts))));
+    ecrire(FILE, Object.fromEntries(Object.entries(File.lire()).filter(([, l]) => apres(l.modifie_le))));
+    Sync.ecrire(Object.assign(Sync.lire(), { efface: quand }));
+    annoncer("cv:profil", Profil.lire()); annoncer("cv:histo"); annoncer("cv:routine");
+  }
+
   // Premier lancement de cette version : tout ce qui est déjà sur l'appareil attend d'être envoyé.
   // Les identifiants viennent des dates d'origine : un deuxième import ne crée pas de doublons.
   function importerExistant() {
@@ -251,7 +271,7 @@ const Donnees = (() => {
   }
   if (lire(FILE, null) === null) importerExistant();
 
-  return { CLES, Progres, Analyses, Seances, Profil, File, Sync, recevoir, dateAnalyse };
+  return { CLES, Progres, Analyses, Seances, Profil, File, Sync, recevoir, effacerAvant, ligneRepere, REPERE, dateAnalyse };
 })();
 
 if (typeof module !== "undefined") module.exports = Donnees;

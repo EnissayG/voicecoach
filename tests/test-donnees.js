@@ -52,5 +52,15 @@ localStorage.setItem("coach-voix-envoi-v1", JSON.stringify(file));
 ok("premier compte : garde les données locales", D.Sync.choisirCompte("A") === false && D.Profil.lire().refHz === 130);
 ok("autre compte : ne voit rien et n'a rien à envoyer", D.Sync.choisirCompte("B") === true && !D.Profil.lire() && !D.Analyses.lire().length && !Object.keys(D.File.lire()).length);
 ok("retour du premier compte : tout revient", D.Sync.choisirCompte("A") === true && D.Profil.lire().refHz === 130 && D.Analyses.lire()[0].nom === "memo.m4a");
+
+// ---------- Remise à zéro ----------
+const quand = Date.now() - 1000;
+D.Analyses.ajouter({ ts: quand + 500, phrase: "Après.", indice: 70, fins: "1/1", priorites: [] });
+D.Progres.noter("mots-1", 80, true);
+D.effacerAvant(quand);
+ok("remise à zéro : ce qui est d'avant disparaît", !D.Profil.lire() && !D.Profil.historique().length && !D.Seances.lire().length);
+ok("ce qui est d'après reste", D.Analyses.lire().length === 1 && D.Progres.lire()["mots-1"].ok && Object.keys(D.File.lire()).join() === `analyses:${quand + 500}`);
+D.recevoir("seances", [Object.assign({}, ligneD, { modifie_le: new Date(t).toISOString() }), D.ligneRepere(quand)]);
+ok("les vieilles lignes et le repère ne reviennent pas", !D.Seances.lire().length);
 console.log(echecs ? `\n${echecs} échec(s).` : "\nTous les tests passent.");
 process.exit(echecs ? 1 : 0);

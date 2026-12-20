@@ -154,5 +154,32 @@
     dire(error ? expliquer(error) : "Déconnecté. Tes données restent sur cet appareil.");
   }));
 
+  // ---------- Recommencer à zéro ----------
+  const zone = $("#zoneEffacer"), direEffacer = (m) => { $("#effacerMsg").textContent = m; };
+  zone.hidden = false;
+  const confirmer = (v) => { $("#effacerConfirmer").hidden = !v; $("#effacer").hidden = v; };
+  $("#effacer").addEventListener("click", () => {
+    direEffacer("");
+    $("#effacerPortee").textContent = Synchro.connecte() ? "Tout sera effacé ici, dans ton compte et sur tes autres appareils." : "Tu n'es pas connecté : seul cet appareil sera effacé. Si tu as un compte, connecte-toi d'abord, sinon ses données reviendront.";
+    confirmer(true);
+    $("#effacerNon").focus();
+  });
+  const annuler = () => { confirmer(false); $("#effacer").focus(); };
+  $("#effacerNon").addEventListener("click", annuler);
+  document.addEventListener("cv:page", () => { confirmer(false); direEffacer(""); });
+  $("#effacerOui").addEventListener("click", async (e) => {
+    const b = e.currentTarget, distant = Synchro.connecte();
+    b.disabled = true; direEffacer("J'efface…");
+    try {
+      const quand = distant ? await Synchro.effacer() : Date.now();
+      Donnees.effacerAvant(quand);
+      if (!distant) Donnees.Sync.ecrire({}); // un compte connecté plus tard reviendra au complet
+      confirmer(false);
+      direEffacer("C'est effacé. Tu repars à zéro : commence par mesurer ta voix.");
+    } catch (err) { direEffacer("L'effacement n'est pas terminé. Vérifie ta connexion, puis réessaie."); console.warn("Remise à zéro", err); }
+    b.disabled = false;
+  });
+  Rapport.brancher($("#effacerPdf"), () => Rapport.progres());
+
   init().catch(() => {}); // sans supabase-js, l'app marche en local
 })();

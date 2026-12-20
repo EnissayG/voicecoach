@@ -1,65 +1,65 @@
 [
   {
-    "id": "blonde-ce-soir",
-    "titre": "Ta blonde veut que tu viennes ce soir",
+    "id": "soiree-a-soi",
+    "titre": "Sam insiste pour que tu sortes",
     "categorie": "relation",
-    "personnage": "Ta blonde",
-    "mise_en_situation": "Tu t'es promis une soirée tranquille chez toi. Elle t'écrit, puis t'appelle.",
+    "personnage": "Sam, ton ami",
+    "mise_en_situation": "Tu t'es promis une soirée tranquille chez toi. Sam t'écrit, puis t'appelle.",
     "repliques": [
       {
         "autre": "Viens chez nous ce soir, j'ai fait des lasagnes !",
         "reponse": "Pas ce soir. Je reste chez moi.",
         "objectif": "Baisse la voix sur « moi », pause d'une seconde au milieu.",
-        "piege": "Inventer une fatigue ou une excuse qu'elle peut contester."
+        "piege": "Inventer une fatigue ou une excuse que Sam peut contester."
       },
       {
-        "autre": "Ça fait trois soirs que tu dis non. Tu m'aimes plus ou quoi ?",
-        "reponse": "Je t'aime. Ce soir, je me garde du temps.",
-        "objectif": "« Je t'aime. » doux et calme, une pause, puis ta décision en baissant la voix à la fin.",
-        "piege": "Te défendre en listant tout ce que tu as fait pour elle."
+        "autre": "Ça fait trois fois que tu dis non. Tu m'évites ou quoi ?",
+        "reponse": "Je tiens à toi. Ce soir, je me garde du temps.",
+        "objectif": "« Je tiens à toi. » doux et calme, une pause, puis ta décision en baissant la voix à la fin.",
+        "piege": "Te défendre en listant toutes les fois où tu es venu."
       },
       {
-        "autre": "(Elle soupire.) Laisse faire. C'est correct.",
-        "reponse": "Je vois que t'es déçue. Samedi, je suis à toi.",
+        "autre": "(Long soupir.) Laisse faire. C'est correct.",
+        "reponse": "Je vois que ça te déçoit. Samedi, je suis là.",
         "objectif": "Nommer l'émotion, puis un plan concret. Tenir le silence après.",
         "piege": "Combler le silence et revenir sur ta décision."
       },
       {
         "autre": "OK, viens juste pour souper, pis tu repartiras.",
-        "reponse": "Ce soir, c'est non. Samedi, je t'amène bruncher.",
-        "objectif": "Même décision, même calme. Baisse la voix sur « bruncher ».",
+        "reponse": "Ce soir, c'est non. Samedi, j'apporte le dessert.",
+        "objectif": "Même décision, même calme. Baisse la voix sur « dessert ».",
         "piege": "Accepter la moitié du compromis pour acheter la paix."
       }
     ]
   },
   {
-    "id": "reproche-league",
-    "titre": "Elle te reproche de jouer à League",
+    "id": "passe-temps",
+    "titre": "On rit de ton passe-temps",
     "categorie": "assumer",
-    "personnage": "Ta blonde",
-    "mise_en_situation": "Tu joues ta partie du soir. Elle entre dans la pièce.",
+    "personnage": "Ton coloc",
+    "mise_en_situation": "Tu tricotes au salon, comme tous les soirs. Ton coloc passe derrière toi.",
     "repliques": [
       {
-        "autre": "Encore League ? T'es toujours là-dessus.",
+        "autre": "Encore ton tricot ? On dirait ma grand-mère.",
         "reponse": "Oui. C'est mon moment pour décrocher.",
         "objectif": "« Oui. » calme, sans soupir. Baisse la voix à la fin.",
-        "piege": "Minimiser (« c'est juste une partie ») ou te justifier."
+        "piege": "Minimiser (« c'est juste pour passer le temps ») ou te justifier."
       },
       {
-        "autre": "Tu préfères ton jeu à moi, c'est clair.",
-        "reponse": "Je te préfère, toi. Je joue une heure par soir.",
-        "objectif": "Chaleur sur « toi », pause, puis un fait.",
-        "piege": "Entrer dans le débat jeu contre couple."
+        "autre": "Si les gars voyaient ça, ils riraient de toi.",
+        "reponse": "Qu'ils rient. J'ai une tuque neuve chaque hiver.",
+        "objectif": "Sourire dans la voix, pause, puis un fait.",
+        "piege": "Cacher tes aiguilles."
       },
       {
-        "autre": "(Elle se tait et regarde son téléphone, bras croisés.)",
-        "reponse": "Je vois que ça te dérange. À 21 h, je suis avec toi.",
-        "objectif": "Voix douce, heure précise, baisse la voix à la fin.",
-        "piege": "Fermer le jeu en catastrophe, l'air coupable."
+        "autre": "(Il hausse les épaules et monte le son de la télé.)",
+        "reponse": "Je vois que ça t'agace. Baisse le son, s'il te plaît.",
+        "objectif": "Voix calme, demande claire, baisse la voix à la fin.",
+        "piege": "Monter le ton par-dessus la télé."
       },
       {
-        "autre": "Bon, arrête maintenant pis on regarde un film.",
-        "reponse": "Je termine cette partie. Dans vingt minutes, je choisis le film avec toi.",
+        "autre": "Bon, lâche ça pis viens prendre une bière.",
+        "reponse": "Je termine mon rang. Je te rejoins dans vingt minutes.",
         "objectif": "Deux affirmations, pause entre les deux.",
         "piege": "Dire « oui, oui, j'arrive » sans tenir parole."
       }
@@ -69,8 +69,8 @@
     "id": "photo-refusee",
     "titre": "La photo refusée",
     "categorie": "relation",
-    "personnage": "Ta blonde",
-    "mise_en_situation": "Vous êtes au resto. Elle sort son téléphone.",
+    "personnage": "Ton cousin",
+    "mise_en_situation": "Souper de famille. Ton cousin sort son téléphone.",
     "repliques": [
       {
         "autre": "Viens, on prend une photo pour mon Insta !",
@@ -79,20 +79,20 @@
         "piege": "Te dévaloriser (« je suis pas photogénique »)."
       },
       {
-        "autre": "Tout le monde publie des photos de couple, sauf nous.",
+        "autre": "Tout le monde est dessus, sauf toi.",
         "reponse": "Je comprends. Les photos publiques, c'est pas pour moi.",
         "objectif": "Pause après « Je comprends. », baisse la voix sur « moi ».",
         "piege": "Débattre des réseaux sociaux."
       },
       {
-        "autre": "On dirait que t'as honte de moi…",
-        "reponse": "J'ai pas honte de toi. Je suis fier d'être avec toi.",
+        "autre": "On dirait que t'as honte de nous…",
+        "reponse": "J'ai pas honte de vous. J'adore ces soupers.",
         "objectif": "Voix basse et chaleureuse, parle aussi fort jusqu'au bout.",
-        "piege": "Céder pour prouver que tu l'aimes."
+        "piege": "Céder pour prouver que tu les aimes."
       },
       {
         "autre": "OK, une photo, mais je la publie pas. Promis.",
-        "reponse": "Une photo pour nous deux, d'accord. Souris.",
+        "reponse": "Une photo pour l'album, d'accord. Souris.",
         "objectif": "Oui assumé, sans soupir. Baisse la voix sur « Souris ».",
         "piege": "Dire oui en traînant la voix, comme une défaite."
       }
@@ -465,8 +465,8 @@
     "id": "pas-repondu",
     "titre": "Pourquoi t'as pas répondu de la soirée ?",
     "categorie": "assumer",
-    "personnage": "Ta blonde",
-    "mise_en_situation": "Tu as passé la soirée sans téléphone. Le lendemain matin, elle t'appelle.",
+    "personnage": "Ton frère",
+    "mise_en_situation": "Tu as passé la soirée sans téléphone. Le lendemain matin, ton frère t'appelle.",
     "repliques": [
       {
         "autre": "Pourquoi t'as pas répondu de la soirée ?",
@@ -481,10 +481,10 @@
         "piege": "Te répandre en excuses."
       },
       {
-        "autre": "J'étais inquiète, moi… Je pensais qu'il t'était arrivé quelque chose.",
-        "reponse": "Je comprends que t'étais inquiète. La prochaine fois, je te texte avant.",
-        "objectif": "Chaleur et engagement concret.",
-        "piege": "Minimiser son inquiétude (« voyons, c'était rien »)."
+        "autre": "J'avais besoin d'aide avec maman, moi.",
+        "reponse": "Je comprends. La prochaine fois, appelle à la maison.",
+        "objectif": "Chaleur et solution concrète.",
+        "piege": "Minimiser son stress (« voyons, c'était rien »)."
       },
       {
         "autre": "Promets-moi de répondre tout le temps, d'abord.",

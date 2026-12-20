@@ -14,9 +14,10 @@ Le son ne quitte jamais l'appareil. Il n'y a ni serveur à gérer ni étape de b
   - la pause après la décision dure au moins 0,7 s ;
   - aucun tic.
 - **Exercices** : la pratique libre, sans toucher à la routine ni à la série de jours. Dix ateliers (un seul point à la fois : fin de phrase, silence, vitesse, volume, relief…), neuf thèmes de conversation et trente scènes. Une série compte huit phrases, celles qui restent à réussir d'abord. Les scores vont dans l'historique ; les exercices réussis restent sur l'appareil.
+- **Recommencer à zéro** (page Profil) : efface les données de l'appareil, du compte et des autres appareils connectés au même compte. Le compte, le nom et la photo restent. Pour supprimer les lignes au complet dans Supabase, lancer une fois `supabase/effacer.sql` ; sinon, l'app les vide et il n'en reste que la date.
 - **Rapport PDF** : pour une séance, une prise du studio ou l'ensemble des progrès. Il est fabriqué dans le navigateur, rien n'est envoyé.
 - **Studio** : tu enregistres au micro ou tu importes un mémo vocal (m4a, wav, mp3…), puis tu obtiens une explication en mots simples, le graphique de ta voix, tes priorités, l'historique et le bouton « Copier le rapport ».
-- **Progrès** : un tableau de bord sur 7 jours, 30 jours ou tout (score moyen, évolution, critères maîtrisés, score par situation, quoi travailler en premier), puis un journal par jour qui réunit la routine, les exercices et le studio.
+- **Progrès** : un tableau de bord sur 7 jours, 30 jours ou tout (score moyen, évolution, critères maîtrisés, score par situation, jusqu'à trois conseils choisis selon les scores), puis un journal par jour qui réunit la routine, les exercices et le studio.
 
 Les phrases du jour restent les mêmes toute la journée : elles sont tirées au sort à partir de la date. Les catégories changent d'un jour à l'autre. Dans chaque catégorie, le niveau monte quand tu réussis au moins 2 des 3 dernières phrases, dont la dernière. Il redescend après deux échecs de suite.
 
@@ -47,6 +48,7 @@ js/compte.js          connexion, photo, nom et mot de passe
 js/decor.js           bulles qui montent derrière les panneaux et réagissent à la souris ; un clic les éclate (images chargées depuis i.pinimg.com)
 img/                  paysage, mascotte et icônes du site
 supabase/schema.sql   tables, règles RLS et droits
+supabase/effacer.sql   facultatif : droit de supprimer ses propres lignes (« Recommencer à zéro »)
 supabase/comptes.sql  table du profil affiché (nom et photo)
 vendor/supabase.js    supabase-js 2.120.1, hébergé avec le site (licence MIT)
 vendor/jspdf.umd.min.js  jsPDF 4.2.1, chargé au premier rapport PDF (licence MIT)

@@ -280,7 +280,7 @@ const Routine = typeof document === "undefined" ? null : (() => {
     const b = $("#lancerRoutine");
     b.disabled = true;
     try { await chargerDonnees(); }
-    catch (e) { b.disabled = false; $("#lancerEtat").textContent = "Je n'arrive pas à charger les phrases. Vérifie ta connexion et réessaie."; return; }
+    catch (e) { b.disabled = false; for (const x of document.querySelectorAll("#lancerEtat,#routineEtat")) x.textContent = "Je n'arrive pas à charger les phrases. Vérifie ta connexion et réessaie."; return; }
     b.disabled = false;
     s.cle = R.jourCle();
     const sessions = lireSessions();
@@ -299,7 +299,7 @@ const Routine = typeof document === "undefined" ? null : (() => {
     finirAttente();
     s.sons = {}; // le son ne reste en mémoire que pendant la routine
     s.widgets.forEach((w) => w.arreter());
-    $("#routine").hidden = true;
+    $("#routine").hidden = true; $("#routineCorps").innerHTML = "";
     majLanceur();
     Pages.sortir();
   }
@@ -513,11 +513,17 @@ const Routine = typeof document === "undefined" ? null : (() => {
   }
   const PIED_COPIE = '<p class="hint copie-etat" role="status"></p><textarea class="copie" readonly hidden aria-label="Bilan à copier"></textarea>';
 
+  // Où en est la routine aujourd'hui : pour l'accueil et la page Exercices.
+  function duJour() {
+    const auj = lireSessions().filter((x) => x.date === R.jourCle() && (x.etapes || []).length), enCours = auj.find((x) => !x.termine), se = enCours || auj[auj.length - 1];
+    const n = (debut) => (se ? se.etapes.filter((e) => e.cle.startsWith(debut)).length : 0);
+    return { libelle: enCours ? "Reprendre la routine" : se ? "Refaire la routine" : "Commencer la routine", finie: !!se && !enCours,
+      etapes: [["Échauffement", "echauffement", 1], ["Échelle", "echelle", 1], ["5 phrases", "phrase", 5], ["Scène", "scenario", 4]].map(([nom, debut, total]) => ({ nom, total, faites: Math.min(total, n(debut)) })) };
+  }
   function majLanceur() {
-    const auj = lireSessions().filter((x) => x.date === R.jourCle() && (x.etapes || []).length);
-    const enCours = auj.some((x) => !x.termine);
-    $("#lancerRoutine").textContent = enCours ? "Reprendre la routine" : auj.length ? "Refaire la routine" : "Commencer la routine";
-    $("#lancerEtat").textContent = auj.length && !enCours ? "Tu peux la refaire, avec les mêmes phrases." : "";
+    const r = duJour();
+    $("#lancerRoutine").textContent = r.libelle;
+    $("#lancerEtat").textContent = r.finie ? "Tu peux la refaire, avec les mêmes phrases." : "";
   }
 
   // ---------- Progression ----------
@@ -538,7 +544,7 @@ const Routine = typeof document === "undefined" ? null : (() => {
     rendreAccueil();
     document.addEventListener("cv:routine", () => { rendreAccueil(); majLanceur(); });
   }
-  return { init, demarrer, lireSessions, precedente, brancherCopie, brancherPartage, PIED_COPIE };
+  return { init, demarrer, duJour, lireSessions, precedente, brancherCopie, brancherPartage, PIED_COPIE };
 })();
 
 if (Routine) document.addEventListener("DOMContentLoaded", Routine.init); // exercices.js et rapport.js sont chargés après

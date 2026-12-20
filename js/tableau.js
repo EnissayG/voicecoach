@@ -2,6 +2,8 @@
 // TableauCalc : calculs purs (tests/test-tableau.js). Tableau : affichage.
 const TableauCalc = ((R, I) => {
   const FL = { fin: "Voix posée à la fin", pause: "Silences", hauteur: "Voix détendue", debit: "Vitesse tranquille", tics: "Mots qui portent" };
+  // Atelier qui travaille chaque critère.
+  const REMEDE = { fin: "mots", pause: "silences", debit: "lentement", tics: "reformule", hauteur: "mots" };
   const existe = (v) => v !== null && v !== undefined && !Number.isNaN(v);
   const moyenne = (l) => { const v = l.map((x) => x.indice).filter(existe); return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) : null; };
 
@@ -60,7 +62,49 @@ const TableauCalc = ((R, I) => {
       return { jour, indice: moyenne(tout), n: tout.length, reussies: tout.filter((x) => x.indice >= 70).length, blocs: blocs.map((b) => Object.assign(b, { indice: moyenne(b.prises) })).reverse() };
     });
   }
-  return { prises, periode, points, criteres, situations, journal, moyenne };
+  // Conseils tirés des scores. Chaque règle a sa condition et un minimum de prises ; trois conseils au plus,
+  // du plus urgent au moins urgent, dont une bonne nouvelle s'il y en a une.
+  const CONSEILS = {
+    fin: ["Pose ta voix à la fin", "Ta voix remonte ou reste en l'air trop souvent. Sur ton dernier mot, imagine que tu déposes un verre sur la table."],
+    pause: ["Ose le silence", "Tu enchaînes trop vite après ta décision. Dis ta phrase, compte « un, deux » dans ta tête, puis continue."],
+    hauteur: ["Relâche avant de parler", "Ta voix monte plus haut que d'habitude, souvent à cause du stress. Souffle longuement et relâche les épaules avant chaque prise."],
+    debit: ["Ralentis", "Tu parles vite, comme pour en finir. Vise une vitesse qui te semble un peu trop lente : à l'écoute, elle sera juste."],
+    tics: ["Enlève les petits mots", "« Juste », « genre », « je pense »… Ils enlèvent du poids. Remplace-les par un silence."],
+  };
+  function conseils(tout, n, auj) {
+    const { ici, avant } = periode(tout, n, auj), c = criteres(ici, avant).filter((x) => x.n >= 5), out = [], bon = [];
+    const t = (cle) => { const x = c.find((y) => y.cle === cle); return x ? x.taux : null; }, bas = (cle, v = 60) => t(cle) !== null && t(cle) < v;
+    const dire = (titre, texte, ex) => out.push({ titre, texte, ex });
+    if (!tout.length) return [];
+    const repos = R.numJour(auj) - R.numJour(tout[tout.length - 1].jour);
+    if (repos >= 3) dire("On s'y remet doucement", `Ta dernière prise date d'il y a ${repos} jours. Un seul atelier de trois minutes suffit pour repartir.`, "mots");
+    if (ici.length < 8) { dire("Encore quelques prises", `J'en ai ${ici.length} sur cette période. À partir de 8, mes conseils seront vraiment faits pour toi.`, repos >= 3 ? null : "mots"); return out; }
+    const pire = c[c.length - 1], traites = [];
+    // Deux faiblesses qui vont ensemble ont souvent la même cause.
+    if (bas("fin") && bas("hauteur")) { dire("C'est le stress qui parle", "Ta voix monte et ne redescend pas à la fin : les deux viennent souvent de la tension. Expire au complet, attends une seconde, puis parle.", "mots"); traites.push("fin", "hauteur"); }
+    else if (bas("debit") && bas("pause")) { dire("Prends ta place", "Tu parles vite et tu sautes les silences, comme si tu dérangeais. Tu as le droit de prendre du temps : deux phrases courtes, un vrai vide entre les deux.", "silences"); traites.push("debit", "pause"); }
+    else if (pire && pire.taux < 80) { dire(CONSEILS[pire.cle][0], `${CONSEILS[pire.cle][1]} Pour l'instant, c'est réussi ${pire.taux} % du temps.`, REMEDE[pire.cle]); traites.push(pire.cle); }
+    const chute = c.filter((x) => x.ecart !== null && x.ecart <= -10 && !traites.includes(x.cle)).sort((a, b) => a.ecart - b.ecart)[0];
+    if (chute) dire(`${FL[chute.cle]} : ça glisse`, `C'était plus solide avant (${-chute.ecart} points de moins). Une série là-dessus, et ça revient vite.`, REMEDE[chute.cle]);
+    // Début et fin de série : il faut au moins quatre blocs de quatre prises.
+    const blocs = journal(ici).flatMap((j) => j.blocs).filter((b) => b.prises.length >= 4);
+    if (blocs.length >= 4) {
+      const tete = moyenne(blocs.map((b) => b.prises[0])), reste = moyenne(blocs.flatMap((b) => b.prises.slice(1))), queue = moyenne(blocs.flatMap((b) => b.prises.slice(-2))), avantQ = moyenne(blocs.flatMap((b) => b.prises.slice(0, -2)));
+      if (reste - tete >= 8) dire("Tu démarres à froid", `Ta première prise vaut en moyenne ${reste - tete} points de moins que les suivantes. Avant un appel important, échauffe ta voix deux minutes.`, "mots");
+      else if (avantQ - queue >= 8) dire("Arrête-toi plus tôt", `Tes dernières prises baissent de ${avantQ - queue} points. Fais des séries plus courtes, et bois une gorgée d'eau.`);
+    }
+    const sit = situations(ici).filter((x) => x.n >= 4).sort((a, b) => a.indice - b.indice), d = sit[0], h = sit[sit.length - 1];
+    if (sit.length > 1 && h.indice - d.indice >= 10) dire(`${d.nom} : ton défi`, `Tu fais ${d.indice} ici, contre ${h.indice} pour « ${h.nom[0].toLowerCase() + h.nom.slice(1)} ». Garde la même voix, change seulement les mots.`, d.cat);
+    const mat = ici.filter((x) => new Date(x.ts).getHours() < 12), soir = ici.filter((x) => new Date(x.ts).getHours() >= 17);
+    if (mat.length >= 8 && soir.length >= 8 && Math.abs(moyenne(mat) - moyenne(soir)) >= 8) { const m = moyenne(mat) > moyenne(soir); dire(m ? "Ta voix est meilleure le matin" : "Ta voix est meilleure le soir", `${Math.abs(moyenne(mat) - moyenne(soir))} points d'écart. Si tu peux choisir, place tes conversations difficiles ${m ? "avant midi" : "en fin de journée"}.`); }
+    // Bonnes nouvelles
+    const gain = c.filter((x) => x.ecart >= 10).sort((a, b) => b.ecart - a.ecart)[0];
+    if (moyenne(ici) >= 85) bon.push({ titre: "Passe au niveau suivant", texte: `${moyenne(ici)} de moyenne : le modèle ne t'apprend plus grand-chose. Essaie de répondre dans tes mots.`, ex: "impro", bien: true });
+    else if (gain) bon.push({ titre: `${FL[gain.cle]} : ça paie`, texte: `${gain.ecart} points de plus que la période d'avant. Garde exactement ça.`, bien: true });
+    else if (c.length && c[0].taux >= 80) bon.push({ titre: `Ta force : ${FL[c[0].cle][0].toLowerCase() + FL[c[0].cle].slice(1)}`, texte: `Réussi ${c[0].taux} % du temps. Appuie-toi là-dessus quand c'est difficile.`, bien: true });
+    return [...out.slice(0, bon.length ? 2 : 3), ...bon];
+  }
+  return { prises, periode, points, criteres, situations, journal, moyenne, conseils };
 })(typeof module !== "undefined" && typeof require !== "undefined" ? require("./routine.js") : RoutineCalc, typeof module !== "undefined" && typeof require !== "undefined" ? require("./interprete.js") : Interprete);
 if (typeof module !== "undefined") module.exports = TableauCalc;
 
@@ -130,13 +174,14 @@ const Tableau = typeof document === "undefined" ? null : (() => {
         ${tuile("Jours de pratique", jours, etat.jours ? `/${etat.jours}` : "", etat.jours ? "sur la période" : "en tout")}
         ${tuile("Prises", ici.length, "", `${ici.filter((x) => x.indice >= 70).length} à 70 ou plus`)}
       </div>
+      <h3>Ce que je te conseille</h3>
+      <div class="conseils">${C.conseils(tout, etat.jours, auj).map((x) => `<div class="conseil${x.bien ? " bien" : ""}"><h4>${CV.ICONES[x.bien ? "ok" : "moyen"]}${esc(x.titre)}</h4><p>${esc(x.texte)}</p>${x.ex ? `<button type="button" data-ex="${x.ex}">M'exercer</button>` : ""}</div>`).join("")}</div>
       <h3>Ton score</h3>
       <p class="hint">Moyenne ${pts[0].semaine ? "de chaque semaine" : "de chaque jour"}. Vise au-dessus de la ligne des 70.</p>
       ${courbe(pts)}
       <div class="deux">
         <div><h3>Ce que tu maîtrises</h3><p class="hint">Combien de fois c'était réussi${crit.some((x) => x.ecart !== null) ? `, comparé ${nomPeriode.replace(/^les/, "aux")}` : ""}.</p>
-          ${crit.map((x) => `<div class="jauge${x === faible ? " faible-j" : ""}"><span>${esc(x.nom)}</span>${ecart(x.ecart, "")}<b class="num">${x.taux} %</b><i><u style="width:${x.taux}%"></u></i></div>`).join("")}
-          ${faible ? `<div class="prio-bilan"><h3>Travaille ça en premier</h3><p>${esc(faible.nom)} : réussi ${faible.taux} % du temps. C'est là que tu as le plus à gagner.</p><button type="button" class="main" data-ex="${Exercices.REMEDE[faible.cle]}">M'exercer là-dessus</button></div>` : ""}</div>
+          ${crit.map((x) => `<div class="jauge${x === faible ? " faible-j" : ""}"><span>${esc(x.nom)}</span>${ecart(x.ecart, "")}<b class="num">${x.taux} %</b><i><u style="width:${x.taux}%"></u></i></div>`).join("")}</div>
         <div><h3>Selon la situation</h3><p class="hint">Ton score moyen. Touche une ligne pour t'exercer.</p>
           ${vues.map((x) => `<button type="button" class="jauge" data-ex="${x.cat}"><span>${esc(x.nom)} <small>${x.n} prise${s(x.n)}</small></span><b class="num">${x.indice}</b><i><u style="width:${x.indice}%"></u></i></button>`).join("")}
           ${jamais.length ? `<p class="hint jamais">${vues.length ? "Pas pratiqué sur cette période" : "À essayer"} :</p><div class="puces">${jamais.map((x) => `<button type="button" data-ex="${x.cat}">${esc(x.nom)}</button>`).join("")}</div>` : ""}</div>

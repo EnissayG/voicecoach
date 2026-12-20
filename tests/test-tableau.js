@@ -19,5 +19,21 @@ ok(c.find((x) => x.cle === "fin").taux === 33 && c.every((x) => x.ecart === null
 const j = T.journal(l);
 ok(j.map((x) => x.jour).join() === "2026-12-19,2026-12-18,2026-12-10" && j[0].blocs.length === 1 && j[0].blocs[0].prises.length === 2 && j[0].indice === 80, "journal : jours récents d'abord, série regroupée");
 ok(T.situations(l).find((x) => x.cat === "prix").indice === 60, "score par situation");
+// ---------- Conseils ----------
+const faire = (n, f) => Array.from({ length: n }, (_, i) => Object.assign({ ts: jour(19, 14) + i * 6e4, jour: "2026-12-19", indice: 75, crit: { fin: true, hauteur: true, debit: true }, cat: null, ex: "a" }, f(i)));
+const cs = (l, n = 7) => T.conseils(l.sort((a, b) => a.ts - b.ts), n, "2026-12-19"), tit = (l, n) => cs(l, n).map((x) => x.titre).join(" | ");
+const verif = (l, re, m, n) => { const t = tit(l, n); ok(re.test(t) && cs(l, n).length <= 3, `${m} : ${t}`); };
+ok(T.conseils([], 7, "2026-12-19").length === 0, "aucune prise, aucun conseil");
+verif(faire(3, () => ({})), /^Encore quelques prises$/, "trop peu de prises");
+verif(faire(3, () => ({ jour: "2026-12-14" })), /On s'y remet/, "cinq jours sans pratique");
+verif(faire(10, (i) => ({ crit: { fin: i > 6, hauteur: i > 6, debit: true } })), /stress.*Ta force/, "voix haute et fins qui montent");
+verif(faire(10, (i) => ({ crit: { fin: true, debit: i > 6, pause: i > 6 } })), /Prends ta place/, "vite et sans silence");
+verif(faire(10, (i) => ({ crit: { fin: true, pause: i > 4 } })), /Ose le silence/, "un seul point faible");
+verif(faire(20, (i) => ({ ex: "s" + Math.floor(i / 5), indice: i % 5 ? 80 : 60 })), /démarres à froid/, "première prise plus faible");
+verif(faire(20, (i) => ({ ex: "s" + Math.floor(i / 5), indice: i % 5 > 2 ? 60 : 80 })), /Arrête-toi plus tôt/, "fin de série plus faible");
+verif(faire(12, (i) => ({ cat: i % 2 ? "prix" : "dire-non", indice: i % 2 ? 55 : 80 })), /ton défi/, "situation plus difficile");
+verif(faire(10, () => ({ indice: 92 })), /niveau suivant/, "très bon score");
+ok(!/undefined|NaN|null/.test(JSON.stringify(cs(faire(10, () => ({ crit: {} }))).map((x) => x.titre + x.texte))), "aucun critère mesuré : rien d'inventé");
+
 console.log(echecs ? `\n${echecs} échec(s).` : "\nTous les tests passent.");
 process.exit(echecs ? 1 : 0);

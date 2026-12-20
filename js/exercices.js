@@ -48,7 +48,10 @@ const Exercices = (() => {
     catch (e) { el.innerHTML = '<div class="carte-fond"><p>Je n\'arrive pas à charger les exercices. Vérifie ta connexion.</p><button type="button" data-reessayer>Réessayer</button></div>'; el.querySelector("button").addEventListener("click", rendrePage); return; }
     const p = Progres.lire(), pr = priorite(), conseil = pr && col.ateliers.find((c) => c.id === REMEDE[pr]);
     const bloc = (titre, sous, liste) => `<section class="carte-fond"><h2>${titre}</h2><p class="hint">${sous}</p><div class="cartes-ex">${liste.map((c) => carte(c, p)).join("")}</div></section>`;
-    el.innerHTML = (conseil ? `<section class="carte-fond"><h2>Pour toi, en ce moment</h2><p class="hint">D'après ton dernier bilan.</p><div class="cartes-ex seule">${carte(conseil, p)}</div></section>` : "")
+    const r = Routine.duJour();
+    el.innerHTML = `<section class="carte-fond carte-routine"><div><h2>Routine du jour</h2><p class="hint" id="routineEtat" role="status">${r.finie ? "C'est fait pour aujourd'hui. Tu peux la refaire, avec les mêmes phrases." : "Le programme complet, environ 10 minutes. C'est elle qui fait monter ta série de jours."}</p>
+      <ol class="programme">${r.etapes.map((e) => `<li class="${e.faites === e.total ? "fait" : ""}"><i aria-hidden="true">${e.faites === e.total ? "✓" : ""}</i>${e.nom}${e.total > 1 && e.faites && e.faites < e.total ? ` <small>${e.faites}/${e.total}</small>` : ""}${e.faites === e.total ? '<span class="cache">, fait</span>' : ""}</li>`).join("")}</ol></div>
+      <button type="button" class="main grand" data-routine>${r.libelle}</button></section>` + (conseil ? `<section class="carte-fond"><h2>Pour toi, en ce moment</h2><p class="hint">D'après ton dernier bilan.</p><div class="cartes-ex seule">${carte(conseil, p)}</div></section>` : "")
       + bloc("Ateliers", "Un seul point à la fois, en phrases courtes.", col.ateliers)
       + bloc("Conversations", "On te dit quelque chose, tu réponds. Huit phrases par série, jamais les mêmes de suite.", col.conversations)
       + bloc("Scènes", "Quatre répliques d'affilée, et l'autre insiste.", col.scenes);
@@ -159,8 +162,9 @@ const Exercices = (() => {
   function init() {
     const page = document.querySelector('[data-page="exercices"]');
     if (!page.hidden) rendrePage();
+    document.addEventListener("cv:routine", () => { if (!page.hidden) rendrePage(); }); // reçue d'un autre appareil
     document.addEventListener("cv:page", (e) => { if (e.detail === "exercices") rendrePage(); });
-    document.addEventListener("click", (e) => { const b = e.target.closest("[data-ex]"); if (b) ouvrir(b.dataset.ex); });
+    document.addEventListener("click", (e) => { const b = e.target.closest("[data-ex]"); if (b) ouvrir(b.dataset.ex); else if (e.target.closest("[data-routine]")) Routine.demarrer(); });
     $("#auHasard").addEventListener("click", () => ouvrir());
   }
   init();
