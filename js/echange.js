@@ -1,7 +1,7 @@
 // Une prise avec son retour visuel : bulles de conversation, score, dessin de la fin de phrase, graphique.
 // Partagé par la routine et par les exercices.
 const Echange = (() => {
-  const { esc, ICONES, criteresHtml } = CV, { Profil } = Donnees;
+  const { esc, ICONES, criteresHtml, mascotte, reaction } = CV, { Profil } = Donnees;
   const calme = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   // ---------- Bibliothèque ----------
@@ -31,7 +31,7 @@ const Echange = (() => {
     return (m ? `${esc(m[1])} <i class="silence" role="img" aria-label="(silence)"></i> ` : "") + `${esc(d[1])}<b class="baisse">${esc(d[2] + d[3].trimEnd())}</b>`;
   }
   const bulleMoi = (texte, { titre = "Toi, à voix haute", marques = true } = {}) => `<div class="rep moi"><p class="qui">${titre}</p><p class="dit modele">${marques ? marquer(texte) : esc(texte)}</p></div>`;
-  const guide = (texte, conseil, plus = "") => `<div class="guide"><p class="guide-titre">Comment le dire</p>
+  const guide = (texte, conseil, plus = "") => `<div class="guide">${mascotte("parle")}<p class="guide-titre">Comment le dire</p>
       <p class="reperes">${/[.!?…]\s+\S/.test(texte) ? '<span><i class="silence"></i> une seconde de silence</span>' : ""}<span><b class="baisse">mot</b> ta voix descend</span></p>
       <p>${esc(conseil)}</p>${plus}</div>`;
   const EVITER = "Voir ce qu'il vaut mieux éviter";
@@ -102,9 +102,9 @@ const Echange = (() => {
         <div><p class="impression">${esc(im.titre)}</p>
         <audio controls preload="none" src="${url}"></audio></div>
       </div>
+      ${suite ? `<div class="verdict-etape">${mascotte(reaction(ok, i, im.cle || (cible && cible.cle)))}<p>${ok ? ICONES.ok + "<span><strong>Réussi !</strong> Refais-la ou passe à la suite.</span>" : ICONES.moyen + `<span><strong>Essaie ça :</strong> ${esc(im.conseil)}</span>`}</p></div>` : ""}
       ${finDessinee(res)}
-      ${criteresHtml(crit)}
-      ${suite ? `<p class="verdict-etape">${ok ? ICONES.ok + "<span><strong>Réussi !</strong> Refais-la ou passe à la suite.</span>" : ICONES.moyen + `<span><strong>Essaie ça :</strong> ${esc(im.conseil)}</span>`}</p>` : ""}`;
+      ${criteresHtml(crit)}`;
   }
   // Même graphique que dans le studio, sous l'analyse condensée. Plié ou déplié : le choix vaut pour les prises suivantes.
   let deplie = true;

@@ -7,12 +7,12 @@ const Rideau = (() => {
   const calme = () => matchMedia("(prefers-reduced-motion: reduce)").matches || document.hidden;
   let enCours = false;
 
-  function creer(mot, classe) {
+  function creer(mot, classe, image = "mascotte") {
     const el = document.createElement("div");
     el.className = "intro " + classe;
     el.setAttribute("aria-hidden", "true");
     const mots = `<span>${mot}</span>`.repeat(Math.ceil(140 / mot.length));
-    el.innerHTML = `<div class="i-fond"></div><div class="i-bande"><div>${mots}</div></div><div class="i-bande b2"><div>${mots}</div></div><div class="i-vitesse"></div><img src="img/mascotte.webp" alt="">`;
+    el.innerHTML = `<div class="i-fond"></div><div class="i-bande"><div>${mots}</div></div><div class="i-bande b2"><div>${mots}</div></div><div class="i-vitesse"></div><img src="img/${image}.webp" alt="">`;
     document.body.append(el);
     return el;
   }
@@ -22,7 +22,7 @@ const Rideau = (() => {
     if (enCours) return;
     if (calme()) return changer();
     enCours = true;
-    const el = creer(mot, "rapide" + (score === null ? "" : " avec-score"));
+    const el = creer(mot, "rapide" + (score === null ? "" : " avec-score"), "mascotte/" + (score === null ? "transition" : score >= 70 ? "bravo" : "presque"));
     if (score !== null) { const b = document.createElement("b"); b.className = "i-score"; b.innerHTML = `${score}<small>/100</small>`; el.append(b); }
     let fait = false;
     const basculer = () => { if (!fait) { fait = true; changer(); } };

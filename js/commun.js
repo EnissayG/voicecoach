@@ -104,6 +104,13 @@ const CV = (() => {
 
   // Widget de prise : bouton d'enregistrement (avec compte à rebours optionnel), import de fichier,
   // vumètre et chronomètre. surAudio({ canaux, sr, blob, nom }) analyse ; s'il lance une erreur, elle est affichée.
+  // ---------- Mascotte ----------
+  // Décorative : le texte à côté dit toujours la même chose. « parle » est une bande de quatre images.
+  const mascotte = (pose, classe = "") => (pose ? `<span class="masc ${pose} ${classe}" aria-hidden="true">${pose === "parle" ? "<i></i>" : `<img src="img/mascotte/${pose}.webp" width="330" height="310" alt="">`}</span>` : "");
+  const reaction = (ok, indice, cle) => (ok ? "reussi" : cle === "pause" ? "silence" : cle === "debit" ? "ralentis" : indice >= 60 ? "presque" : "a-reprendre");
+  // Chargées une fois la page prête, pour réagir sans attendre le réseau.
+  addEventListener("load", () => setTimeout(() => ["ecoute", "reflexion", "reussi", "presque", "a-reprendre", "silence", "ralentis", "transition", "bravo", "erreur", "parle"].forEach((p) => { new Image().src = `img/mascotte/${p}.webp`; }), 800));
+
   function creerPrise(hote, { maxS = 60, compte = 0, libelle = "Enregistrer", surAudio }) {
     hote.innerHTML = `<div class="prise">
       <div class="row">
@@ -112,26 +119,26 @@ const CV = (() => {
         <input type="file" class="p-fic" accept="audio/*,.m4a,.wav,.mp3,.ogg,.webm,.aac,.flac,.opus" hidden>
       </div>
       <div class="p-live row" hidden><div class="meter"><i></i></div><span class="num p-temps" aria-live="off">0 s</span></div>
-      <p class="status p-etat" role="status" aria-live="polite"></p>
+      <div class="p-dire"><div class="p-masc"></div><p class="status p-etat" role="status" aria-live="polite"></p></div>
     </div>`;
     const b = $(".p-rec", hote), fic = $(".p-fic", hote), live = $(".p-live", hote), etatEl = $(".p-etat", hote);
     const lab = $("span", b);
     let session = null, decompte = 0, chrono = 0, fait = false, essai = 0;
-    const dire = (m) => { etatEl.textContent = m; };
+    const dire = (m, pose) => { etatEl.textContent = m; $(".p-masc", hote).innerHTML = mascotte(pose); };
     const repos = () => {
       clearInterval(decompte); clearInterval(chrono); decompte = chrono = 0; session = null;
       live.hidden = true; b.classList.remove("on");
       lab.textContent = fait ? "Refaire la prise" : libelle;
     };
     async function traiter(blob, nom) {
-      dire("Analyse en cours…");
-      await new Promise((r) => setTimeout(r, 30));
+      dire("Analyse en cours…", "reflexion");
+      await new Promise((r) => setTimeout(r, 350)); // le temps de voir la mascotte réfléchir
       try {
         const { canaux, sr } = await decoder(blob);
         await surAudio({ canaux, sr, blob, nom });
         fait = true; dire("");
       } catch (e) {
-        dire(e && e.message && !/decode/i.test(e.message) ? e.message : "Impossible de lire cet audio. Essaie un wav, m4a ou mp3.");
+        dire(e && e.message && !/decode/i.test(e.message) ? e.message : "Impossible de lire cet audio. Essaie un wav, m4a ou mp3.", "erreur");
       }
       repos();
     }
@@ -144,7 +151,7 @@ const CV = (() => {
       } catch (e) {
         if (n !== essai) return;
         repos();
-        dire("Micro refusé ou indisponible : autorise-le pour ce site et réessaie, ou importe un enregistrement.");
+        dire("Micro refusé ou indisponible : autorise-le pour ce site et réessaie, ou importe un enregistrement.", "erreur");
         return;
       }
       if (n !== essai) { ouverte.arreter(); return; }
@@ -153,7 +160,7 @@ const CV = (() => {
       const t0 = Date.now();
       $(".p-temps", hote).textContent = "0 s";
       chrono = setInterval(() => { $(".p-temps", hote).textContent = Math.floor((Date.now() - t0) / 1000) + " s"; }, 250);
-      dire("Enregistrement… appuie sur « Arrêter » quand tu as fini.");
+      dire("Je t'écoute… Appuie sur « Arrêter » quand tu as fini.", "ecoute");
       const s = session;
       const blob = await s.fini;
       clearInterval(chrono);
@@ -180,5 +187,5 @@ const CV = (() => {
   // Liste de critères cochés : icône + texte (jamais la couleur seule). c = [{ ok: true|false|null, texte }]
   const criteresHtml = (c) => `<ul class="criteres">${c.map((x) => `<li>${x.ok === null ? ICONES.info : x.ok ? ICONES.ok : ICONES.mal}<span>${esc(x.texte)}</span></li>`).join("")}</ul>`;
 
-  return { $, esc, ICONES, decoder, enregistrer, ouvrirCapture, creerPrise, criteresHtml, micOk };
+  return { $, esc, ICONES, decoder, enregistrer, ouvrirCapture, creerPrise, criteresHtml, mascotte, reaction, micOk };
 })();

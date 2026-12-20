@@ -158,7 +158,7 @@ const Tableau = typeof document === "undefined" ? null : (() => {
   function bord(tout, seances) {
     const el = $("#progression"), auj = R.jourCle();
     if (!tout.length) {
-      el.innerHTML = '<p class="muted">Rien encore. Fais ta première routine ou un exercice, et tu verras ici ton score, tes points forts et quoi travailler.</p><div class="row" style="margin-top:14px"><a class="btn" href="#exercices" data-aller="exercices">Choisir un exercice</a></div>';
+      el.innerHTML = CV.mascotte("pause", "seule") + '<p class="muted">Rien encore. Fais ta première routine ou un exercice, et tu verras ici ton score, tes points forts et quoi travailler.</p><div class="row" style="margin-top:14px"><a class="btn" href="#exercices" data-aller="exercices">Choisir un exercice</a></div>';
       return;
     }
     const { ici, avant } = C.periode(tout, etat.jours, auj), moy = C.moyenne(ici), moyAvant = C.moyenne(avant), de = avant.length >= 5 && moy !== null ? moy - moyAvant : null;
@@ -166,7 +166,7 @@ const Tableau = typeof document === "undefined" ? null : (() => {
     const serie = R.serie(seances, auj), jours = new Set(ici.map((x) => x.jour)).size, nomPeriode = { 7: "les 7 jours d'avant", 30: "les 30 jours d'avant" }[etat.jours];
     const phrase = de === null ? (faible ? "Voilà où tu en es." : "Tout va dans le bon sens.") : de >= 3 ? `Tu montes : ${de} points de plus qu'avant.` : de <= -3 ? "Un petit creux. Ça arrive, continue." : "Tu tiens ton niveau.";
     el.innerHTML = `<div class="filtre" role="group" aria-label="Période">${[[7, "7 jours"], [30, "30 jours"], [0, "Tout"]].map(([n, t]) => `<button type="button" data-jours="${n}" aria-pressed="${etat.jours === n}">${t}</button>`).join("")}</div>
-      ${!ici.length ? '<p class="muted">Aucune prise sur cette période. Choisis une période plus longue, ou fais un exercice.</p>' : `
+      ${!ici.length ? CV.mascotte("pause", "seule") + '<p class="muted">Aucune prise sur cette période. Choisis une période plus longue, ou fais un exercice.</p>' : `
       <p class="constat">${phrase}</p>
       <div class="tuiles">
         ${tuile("Score moyen", moy, "/100", de === null ? esc(Interprete.niveau(moy)) : ecart(de, "points"))}

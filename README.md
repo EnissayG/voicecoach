@@ -47,6 +47,7 @@ js/synchro.js         envoi et réception avec Supabase
 js/compte.js          connexion, photo, nom et mot de passe
 js/decor.js           bulles qui montent derrière les panneaux et réagissent à la souris ; un clic les éclate (images chargées depuis i.pinimg.com)
 img/                  paysage, mascotte et icônes du site
+img/mascotte/         poses de la mascotte selon le moment (écoute, réfléchit, réussi…) ; parle.webp = 4 images côte à côte
 supabase/schema.sql   tables, règles RLS et droits
 supabase/effacer.sql   facultatif : droit de supprimer ses propres lignes (« Recommencer à zéro »)
 supabase/comptes.sql  table du profil affiché (nom et photo)

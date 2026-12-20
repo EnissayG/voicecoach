@@ -1,7 +1,7 @@
 // Page Exercices : s'entraîner librement, sans toucher à la routine du jour.
 // Une série = 8 phrases (ou les 4 répliques d'une scène), en plein écran. Les scores vont dans l'historique du studio.
 const Exercices = (() => {
-  const { $, esc, ICONES, creerPrise } = CV, { Analyses, Progres } = Donnees, E = Echange, R = RoutineCalc;
+  const { $, esc, ICONES, creerPrise, mascotte } = CV, { Analyses, Progres } = Donnees, E = Echange, R = RoutineCalc;
   const SERIE = 8;
   const s = { items: [], i: 0, scores: [], widget: null };
   const COURBES = { fin: "M4 8C24 6 38 9 56 24", pause: "M4 14H18M27 14h.1M33 14h.1M42 14H56", debit: "M4 14C14 4 20 4 30 14S46 24 56 14", volume: "M8 9V19M19 5V23M30 5V23M41 5V23M52 6V22", vie: "M4 20C12 20 14 4 22 4S32 24 40 22 50 10 56 12", tics: "M6 8H54M6 20H30", impro: "M10 5H50V19H26L18 25V19H10Z" };
@@ -45,7 +45,7 @@ const Exercices = (() => {
   async function rendrePage() {
     const el = $("#exercicesListe");
     try { col = col || collections(await E.charger()); }
-    catch (e) { el.innerHTML = '<div class="carte-fond"><p>Je n\'arrive pas à charger les exercices. Vérifie ta connexion.</p><button type="button" data-reessayer>Réessayer</button></div>'; el.querySelector("button").addEventListener("click", rendrePage); return; }
+    catch (e) { el.innerHTML = '<div class="carte-fond">' + mascotte("erreur", "seule") + '<p>Je n\'arrive pas à charger les exercices. Vérifie ta connexion.</p><button type="button" data-reessayer>Réessayer</button></div>'; el.querySelector("button").addEventListener("click", rendrePage); return; }
     const p = Progres.lire(), pr = priorite(), conseil = pr && col.ateliers.find((c) => c.id === REMEDE[pr]);
     const bloc = (titre, sous, liste) => `<section class="carte-fond"><h2>${titre}</h2><p class="hint">${sous}</p><div class="cartes-ex">${liste.map((c) => carte(c, p)).join("")}</div></section>`;
     const r = Routine.duJour();
@@ -97,7 +97,7 @@ const Exercices = (() => {
     return `<div class="echange">${E.scene(x.scene)}${x.autre ? E.bulleAutre(x.qui || "On te dit", x.autre) : ""}${E.bulleMoi(x.modele, { titre: x.libre ? "Toi, à voix haute (avec tes détails)" : "Toi, à voix haute" })}</div>`;
   }
   function conseils(x) {
-    if (x.cache) return `<div class="guide"><p class="guide-titre">Comment faire</p><p>${x.mou ? "Enlève les excuses, les « peut-être » et les « euh ». Garde la décision, en une ou deux phrases." : "Prends deux secondes avant de répondre. Une phrase courte suffit, deux au maximum."}</p>
+    if (x.cache) return `<div class="guide">${mascotte("parle")}<p class="guide-titre">Comment faire</p><p>${x.mou ? "Enlève les excuses, les « peut-être » et les « euh ». Garde la décision, en une ou deux phrases." : "Prends deux secondes avant de répondre. Une phrase courte suffit, deux au maximum."}</p>
         <button type="button" class="discret" data-modele>Voir une réponse solide</button></div>`;
     const plus = x.piege ? `<p><strong>Évite de :</strong> ${esc(x.piege[0].toLowerCase() + x.piege.slice(1))}</p>` : x.faible ? E.faible(x.faible) : "";
     return E.guide(x.modele, x.conseil || x.consigne, plus);
@@ -149,7 +149,7 @@ const Exercices = (() => {
     s.widget = null;
     const faites = s.scores.filter((x) => x && x.indice !== null), bons = faites.filter((x) => x.ok).length, moyenne = moyenneScore(faites), el = $("#exerciceCorps");
     el.innerHTML = `${tete()}
-      <div class="fin-serie"><div class="indice-mini num" aria-label="Score moyen ${moyenne} sur 100">${moyenne}<small>/100</small><span class="niveau">${Interprete.niveau(moyenne)}</span>${E.anneau(moyenne)}</div>
+      <div class="fin-serie">${mascotte(bons === faites.length ? "bravo" : bons ? "reussi" : "a-reprendre")}<div class="indice-mini num" aria-label="Score moyen ${moyenne} sur 100">${moyenne}<small>/100</small><span class="niveau">${Interprete.niveau(moyenne)}</span>${E.anneau(moyenne)}</div>
         <div><p class="impression">${bons === faites.length ? "Tout est réussi !" : bons ? `${bons} réussi${bons > 1 ? "s" : ""} sur ${faites.length}.` : "Le plus dur est fait : tu as commencé."}</p>
         <p class="hint">${bons === faites.length ? "Passe à quelque chose de plus difficile." : "Les phrases à reprendre reviendront en premier."}</p></div></div>
       <ul class="lignes serie-lignes">${faites.map((x) => `<li>${ICONES[x.ok ? "ok" : "moyen"]}<span>${esc(x.texte)}</span><strong class="num">${x.indice}</strong></li>`).join("")}</ul>

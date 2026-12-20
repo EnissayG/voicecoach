@@ -534,6 +534,8 @@ const Routine = typeof document === "undefined" ? null : (() => {
     $("#serieAccueil").innerHTML = `${n ? `<p class="serie"><span class="num">${n}</span> jour${n > 1 ? "s" : ""} de suite</p>` : ""}
       <p class="sub">${faits.has(auj) ? "C'est fait pour aujourd'hui. À demain !" : n ? "Une routine aujourd'hui et ta série continue." : "10 minutes : tu t'échauffes, tu dis cinq phrases, tu joues une scène, et tu vois ton score."}</p>
       ${ses.length ? `<ol class="semaine" aria-label="${jours.filter((j) => faits.has(j.cle)).length} jours sur les 7 derniers">${jours.map((j) => `<li class="${faits.has(j.cle) ? "fait" : ""}${j.cle === auj ? " auj" : ""}" aria-hidden="true"><i>${faits.has(j.cle) ? "✓" : ""}</i>${j.nom}</li>`).join("")}</ol>` : ""}`;
+    // Première visite : elle salue. Routine faite : elle fête ça.
+    $(".heros-image").src = !ses.length ? "img/mascotte/accueil.webp" : duJour().finie ? "img/mascotte/bravo.webp" : "img/mascotte.webp";
     const dernier = ses.filter(aIndice).pop(), pr = dernier && R.bilan(dernier, null).priorite;
     $("#prioriteAccueil").innerHTML = pr ? `<div class="prio-bilan"><h3>${esc(pr.titre)}</h3><p>${esc(pr.exercice)}</p>${Exercices.REMEDE[pr.cle] ? `<button type="button" class="pratiquer" data-ex="${Exercices.REMEDE[pr.cle]}">M'exercer là-dessus</button>` : ""}</div>` : '<p class="muted">Fais ta première routine, et je te dirai quoi travailler.</p>';
   }

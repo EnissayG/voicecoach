@@ -9,14 +9,14 @@ const CALIB = "Ce matin, je me suis levé un peu plus tôt que d'habitude. J'ai 
 const etat = { refHz: null, refArt: null, histo: [], res: null, canaux: null, sr: 0, nom: "", url: null, date: null, rapport: "" };
 let col = null;
 
-const dire = (m) => { $("#status").textContent = m; };
+const dire = (m, pose) => { $("#status").textContent = m; $("#mascStatus").innerHTML = CV.mascotte(pose); };
 
 // ---------- Analyse ----------
 async function traiter(blob, nom) {
-  dire("Analyse en cours…");
+  dire("Analyse en cours…", "reflexion");
   try {
     const { canaux, sr } = await decoder(blob);
-    await new Promise((r) => setTimeout(r, 30));
+    await new Promise((r) => setTimeout(r, 350));
     const res = mesurer(canaux, sr); // en cas d'erreur, le résultat affiché et son audio restent ensemble
     etat.canaux = canaux; etat.sr = sr; etat.nom = nom; etat.date = new Date();
     if (etat.url) URL.revokeObjectURL(etat.url);
@@ -25,7 +25,7 @@ async function traiter(blob, nom) {
     montrer(res, true);
     $("#resultat").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
   } catch (e) {
-    dire(e && e.message && !/decode/i.test(e.message) ? e.message : "Je n'arrive pas à lire ce fichier. Essaie un wav, un m4a ou un mp3.");
+    dire(e && e.message && !/decode/i.test(e.message) ? e.message : "Je n'arrive pas à lire ce fichier. Essaie un wav, un m4a ou un mp3.", "erreur");
   }
 }
 
@@ -48,6 +48,7 @@ function afficher(res, sauver) {
   $("#resultat").hidden = false;
   const sc = res.score, lignes = Interprete.lignes(res);
   $("#indice").innerHTML = (sc.indice ?? "–") + "<small>/100</small>" + Echange.anneau(sc.indice);
+  $("#mascScore").innerHTML = CV.mascotte(CV.reaction(sc.indice >= 70, sc.indice, { debit: "debit" }[sc.priorites[0]]));
   $("#maFin").innerHTML = Echange.finDessinee(res);
   if (sc.indice >= 70 && sauver) Echange.feter($("#resultat .score .wrap"));
   $("#verdict").textContent = Interprete.verdict(res);
@@ -147,10 +148,10 @@ $("#rec").addEventListener("click", async () => {
   ouverture = true;
   try {
     rec = await CV.enregistrer({ maxS: 60, surNiveau: (m) => { $("#meter i").style.width = Math.min(100, m * 140) + "%"; } });
-  } catch (e) { dire("Je n'ai pas accès à ton micro. Autorise-le pour ce site, ou importe un mémo vocal."); return; }
+  } catch (e) { dire("Je n'ai pas accès à ton micro. Autorise-le pour ce site, ou importe un mémo vocal.", "erreur"); return; }
   finally { ouverture = false; }
   $("#rec").classList.add("on"); $("#rec").setAttribute("aria-label", "Arrêter"); $("#meter").hidden = false;
-  dire("Je t'écoute… Appuie quand tu as fini.");
+  dire("Je t'écoute… Appuie quand tu as fini.", "ecoute");
   const blob = await rec.fini;
   rec = null;
   $("#rec").classList.remove("on"); $("#rec").setAttribute("aria-label", "Enregistrer"); $("#meter").hidden = true;

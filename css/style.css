@@ -49,7 +49,7 @@ button[disabled]{opacity:.5;cursor:default}
 .hint{color:var(--mute);font-size:14px}
 .status{min-height:24px;font-weight:500}
 .score{background:var(--green);color:var(--green-ink)}
-.score .wrap{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 28px;align-items:center}
+.score .wrap{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px 28px;align-items:center}
 .big{font-size:clamp(64px,12vw,120px);line-height:.9}
 .big small{font-size:.3em;opacity:.8}
 .verdict{font-size:clamp(20px,2.6vw,28px);font-family:Ronde,sans-serif;font-weight:600;line-height:1.2}
@@ -131,7 +131,8 @@ button.grand{min-height:52px;font-size:17px;padding:0 24px}
 .condense audio{width:100%;max-width:360px;margin-top:6px}
 .indice-mini{font-size:44px;line-height:1;font-weight:600}
 .indice-mini small{font-size:.35em;color:var(--mute)}
-.verdict-etape{display:flex;gap:8px;align-items:flex-start;margin-top:10px}
+.verdict-etape{display:flex;gap:14px;align-items:center;margin:4px 0 14px}.verdict-etape p{position:relative;display:flex;gap:8px;align-items:flex-start;margin:0;padding:12px 16px;border-radius:18px;background:var(--mist)}
+.verdict-etape p::before,.p-dire:has(.masc) .p-etat::before{content:"";position:absolute;right:100%;top:50%;translate:1px -50%;border:9px solid transparent;border-left:0;border-right-color:var(--mist)}
 .trois{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
 .trois-c{background:var(--band);border-radius:12px;padding:10px;text-align:center;font-size:14px}
 .gros-n{font-size:32px;line-height:1.1;margin:2px 0}
@@ -478,3 +479,27 @@ button.jauge{min-height:52px;padding:8px 10px;margin:0 -10px;width:calc(100% + 2
 /* ---------- Recommencer à zéro ---------- */
 button.danger:not(.discret){color:#fff;border-color:#a62425;background:#c53031}
 .confirmer{display:grid;gap:10px;margin-top:12px;padding:14px 16px;border-radius:16px;background:light-dark(#ffe9e7,#4a1a1b)}.confirmer p{margin:0}.confirmer .discret{justify-self:start;margin-left:-10px}
+
+/* ---------- Mascotte qui réagit (dessins dans img/mascotte) ---------- */
+.masc{display:block;flex:none;width:104px;aspect-ratio:330/310;transform-origin:50% 100%}
+.masc img{display:block;width:100%;height:100%}
+.masc i{display:block;width:100%;height:100%;background:url(../img/mascotte/parle.webp) 0 0/400% 100%;animation:m-parle .56s steps(1) 4}
+@keyframes m-parle{0%,100%{background-position:0 0}25%,75%{background-position:33.333% 0}50%{background-position:66.667% 0}}
+.masc.seule{width:150px;margin-bottom:8px}
+.masc:is(.presque,.a-reprendre,.silence,.ralentis,.erreur){animation:m-entre .45s cubic-bezier(.2,1.5,.4,1)}
+.masc:is(.reussi,.bravo){animation:m-saute .9s cubic-bezier(.3,.7,.3,1)}
+.masc.reflexion{animation:m-balance 1.4s ease-in-out infinite}
+.masc.pause{animation:m-respire 3.6s ease-in-out infinite}
+.masc.ecoute{scale:calc(1 + var(--son,0)*.1);transition:scale .1s linear}
+@keyframes m-entre{from{opacity:0;transform:translateY(14px) scale(.8)}}
+@keyframes m-saute{0%{opacity:0;transform:translateY(20px) scale(.8)}35%{opacity:1;transform:translateY(-18px) scale(1.04,1.06)}60%{transform:translateY(0) scale(1.06,.93)}78%{transform:translateY(-6px)}100%{transform:none}}
+@keyframes m-balance{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
+@keyframes m-respire{50%{transform:scale(1.02,.97)}}
+.p-masc{flex:none}.p-dire{display:flex;align-items:center;gap:14px}.p-dire:has(.masc) .p-etat{position:relative;margin:0;padding:12px 16px;border-radius:18px;background:var(--mist)}
+.guide{position:relative}.guide>.masc{position:absolute;right:12px;top:8px;width:78px}.guide-titre,.guide .reperes{padding-right:88px}.guide:has(>.masc){min-height:96px;align-content:start}
+.fin-serie:has(.masc){grid-template-columns:auto auto minmax(0,1fr)}
+#mascScore .masc{width:150px;margin-bottom:-28px}#mascScore,#mascStatus{align-self:end}#mascStatus:empty{display:none}
+.intro img[src*="mascotte/"]{width:min(62vw,52vh,420px)}.intro.avec-score img[src*="mascotte/"]{width:min(44vw,50vh,400px)}
+@media(max-width:760px){.masc{width:88px}.heros-image[src*="mascotte/"]{width:104px;top:8px}.fin-serie:has(.masc){grid-template-columns:auto minmax(0,1fr)}.fin-serie>.masc+*+*{grid-column:1/-1}}
+@media(max-width:520px){.score .wrap{grid-template-columns:minmax(0,1fr)}#mascScore{position:absolute;right:14px;top:26px}#mascScore .masc{width:112px;margin:0}}
+@media(prefers-reduced-motion:reduce){.masc,.masc i{animation:none!important}.masc.ecoute{scale:none}}
