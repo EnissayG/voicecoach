@@ -164,6 +164,7 @@ const CV = (() => {
       const s = session;
       const blob = await s.fini;
       clearInterval(chrono);
+      if (typeof Sons !== "undefined") Sons.jouer("fin");
       if (session === s) { live.hidden = true; traiter(blob, "Enregistrement"); }
     }
     b.addEventListener("click", () => {

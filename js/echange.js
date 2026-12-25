@@ -79,6 +79,7 @@ const Echange = (() => {
 
   // Quelques bulles qui montent quand c'est réussi.
   function feter(zone) {
+    if (typeof Sons !== "undefined") Sons.jouer("reussi");
     if (calme()) return;
     const f = document.createElement("div");
     f.className = "fete"; f.setAttribute("aria-hidden", "true");
@@ -96,6 +97,7 @@ const Echange = (() => {
   function condense(res, blob, { crit = RoutineCalc.criteres(res), cible = null, suite = true } = {}) {
     const ok = cible ? cible.ok === true : RoutineCalc.reussie(crit), i = res.score.indice;
     const im = cible && cible.ok !== true ? Interprete.impression([cible]) : cible ? { titre: "C'est exactement ça.", conseil: null } : Interprete.impression(crit);
+    if (typeof Sons !== "undefined" && !ok) Sons.jouer(i >= 60 ? "presque" : "encore");
     const url = URL.createObjectURL(blob); urls.push(url);
     return `<div class="condense">
         <div class="indice-mini num" aria-label="Score ${i ?? "non calculé"} sur 100">${i ?? "–"}<small>/100</small><span class="niveau">${Interprete.niveau(i)}</span>${anneau(i)}</div>

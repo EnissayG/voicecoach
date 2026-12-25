@@ -14,6 +14,8 @@ Le son ne quitte jamais l'appareil. Il n'y a ni serveur à gérer ni étape de b
   - la pause après la décision dure au moins 0,7 s ;
   - aucun tic.
 - **Exercices** : la pratique libre, sans toucher à la routine ni à la série de jours. Dix ateliers (un seul point à la fois : fin de phrase, silence, vitesse, volume, relief…), neuf thèmes de conversation et trente scènes. Une série compte huit phrases, celles qui restent à réussir d'abord. Les scores vont dans l'historique ; les exercices réussis restent sur l'appareil.
+- **Test avant l'oral** (page Aujourd'hui) : trois questions d'entrevue d'embauche ou d'oral, une réponse libre chacune. Le bilan donne un score, les points solides, le point à reprendre en premier (avec l'exercice conseillé) et l'écart avec le test précédent. Questions dans `data/tests.json` ; résultats gardés sur l'appareil (`coach-voix-tests-v1`, non synchronisés), jamais le son.
+- **Sons** : petits sons synthétisés (fin de prise, réussite, bulle éclatée), jamais pendant un enregistrement. Bouton haut-parleur dans la barre pour les couper.
 - **Recommencer à zéro** (page Profil) : efface les données de l'appareil, du compte et des autres appareils connectés au même compte. Le compte, le nom et la photo restent. Pour supprimer les lignes au complet dans Supabase, lancer une fois `supabase/effacer.sql` ; sinon, l'app les vide et il n'en reste que la date.
 - **Rapport PDF** : pour une séance, une prise du studio ou l'ensemble des progrès. Il est fabriqué dans le navigateur, rien n'est envoyé.
 - **Studio** : tu enregistres au micro ou tu importes un mémo vocal (m4a, wav, mp3…), puis tu obtiens une explication en mots simples, le graphique de ta voix, tes priorités, l'historique et le bouton « Copier le rapport ».
@@ -40,6 +42,8 @@ js/calibration.js     calibration guidée (calculs purs + interface)
 js/bilan.js           bilan détaillé : mesures de chaque prise et texte à copier (calculs purs)
 js/routine.js         routine du jour et progression (calculs purs + interface)
 js/exercices.js       page Exercices et séries de pratique libre
+js/test-oral.js       test avant l'oral : questions, bilan et comparaison avec le test précédent (calculs purs + interface)
+js/sons.js            sons de l'interface (Web Audio), bouton pour les couper
 js/rapport.js         rapports PDF
 js/tableau.js         page Progrès : tableau de bord et journal (calculs purs + interface)
 js/config.js          URL et clé publique du projet Supabase
@@ -117,6 +121,7 @@ node tests/test-routine.js       # choix du jour, niveaux, critères, bilan, pro
 node tests/test-bilan.js         # bilan détaillé d'une séance factice, aucune valeur inventée (--voir pour le lire)
 node tests/test-analyse.js       # détection des tics dans le texte
 node tests/test-tableau.js       # tableau de bord et journal de la page Progrès
+node tests/test-oral.js          # bilan du test avant l'oral, priorités, écart, ateliers conseillés
 node tests/test-donnees.js       # import, fusion des séances, changement de compte
 ```
 

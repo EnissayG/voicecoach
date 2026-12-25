@@ -4,7 +4,7 @@ const Pages = (() => {
   const $ = (s) => document.querySelector(s);
   const TITRES = { accueil: "Aujourd'hui", exercices: "Exercices", studio: "Studio", progres: "Progrès", profil: "Profil" }, NOMS = Object.keys(TITRES);
   const calme = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const PLEIN = "#calib:not([hidden]),#routine:not([hidden]),#exercice:not([hidden])";
+  const PLEIN = "#calib:not([hidden]),#routine:not([hidden]),#exercice:not([hidden]),#test:not([hidden])";
   let page = "accueil", fermerPlein = null;
 
   // Dans un cadre isolé, l'historique peut être refusé : la navigation marche quand même.
@@ -53,7 +53,7 @@ const Pages = (() => {
   function suivre(anime) {
     const h = location.hash.slice(1), p = NOMS.includes(h) ? h : "accueil";
     if (fermerPlein) { const f = fermerPlein; fermerPlein = null; f(); }
-    if (["routine", "calib", "exercice"].includes(h)) adresse("replaceState", p);
+    if (["routine", "calib", "exercice", "test"].includes(h)) adresse("replaceState", p);
     if (p !== page || !anime) afficher(p, anime);
   }
 

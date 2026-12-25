@@ -19,6 +19,7 @@
   <div class="wrap">
     <h1><img src="img/icone.png" alt="" width="38" height="38">Coach voix</h1>
     <div class="outils">
+      <button id="sons" type="button" role="switch" aria-checked="true" aria-label="Sons de l'interface" title="Sons activés"><svg class="son-on" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9ZM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg><svg class="son-off" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9ZM17 9l5 6M22 9l-5 6"/></svg></button>
       <button id="theme" type="button" role="switch" aria-checked="false" aria-label="Mode sombre" title="Mode clair ou sombre">
         <span class="astre" aria-hidden="true">
           <svg class="soleil" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><path d="M12 2.8v2M12 19.2v2M2.8 12h2M19.2 12h2M5.5 5.5l1.4 1.4M17.1 17.1l1.4 1.4M5.5 18.5l1.4-1.4M17.1 6.9l1.4-1.4"/></svg>
@@ -58,6 +59,7 @@
     <img class="heros-image" src="img/mascotte.webp" alt="" width="760" height="709">
   </div>
 </section>
+<section class="band" aria-label="Test avant l'oral"><div class="wrap"><div id="testChoix"></div></div></section>
 <section class="band" aria-labelledby="titrePriorite">
   <div class="wrap">
     <h2 id="titrePriorite">À travailler en premier</h2>
@@ -262,8 +264,12 @@
 <section id="exercice" class="band calib" aria-label="Exercice" hidden>
   <div class="wrap card" id="exerciceCorps"></div>
 </section>
+<section id="test" class="band calib" aria-label="Test avant l'oral" hidden>
+  <div class="wrap card" id="testCorps"></div>
+</section>
 </main>
 
+<script src="js/sons.js"></script>
 <script src="js/pages.js"></script>
 <script src="js/analyse.js"></script>
 <script src="js/interprete.js"></script>
@@ -276,6 +282,7 @@
 <script src="js/bilan.js"></script>
 <script src="js/routine.js"></script>
 <script src="js/exercices.js"></script>
+<script src="js/test-oral.js"></script>
 <script src="js/rapport.js"></script>
 <script src="js/tableau.js"></script>
 <script src="js/config.js"></script>

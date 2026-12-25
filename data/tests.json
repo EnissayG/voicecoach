@@ -1,0 +1,24 @@
+[
+  {
+    "id": "entretien",
+    "titre": "Entrevue d'embauche",
+    "resume": "Trois questions classiques, comme face à un recruteur.",
+    "duree": "environ 4 minutes",
+    "questions": [
+      { "id": "e1", "qui": "Le recruteur", "autre": "Parlez-moi de vous en une minute.", "astuce": "Trois idées : qui tu es, ce que tu sais faire, ce que tu cherches. Fais une pause entre chaque." },
+      { "id": "e2", "qui": "Le recruteur", "autre": "Quelle est votre plus grande réussite professionnelle ?", "astuce": "Un seul exemple, avec un résultat. Termine sur le résultat, la voix qui descend." },
+      { "id": "e3", "qui": "Le recruteur", "autre": "Pourquoi devrions-nous vous choisir, vous ?", "astuce": "Dis-le sans t'excuser : deux raisons, puis tais-toi une seconde." }
+    ]
+  },
+  {
+    "id": "oral",
+    "titre": "Oral ou présentation",
+    "resume": "Trois prises de parole, comme devant une classe ou un jury.",
+    "duree": "environ 4 minutes",
+    "questions": [
+      { "id": "o1", "qui": "Le jury", "autre": "Présentez votre sujet en une minute, comme si on ne le connaissait pas.", "astuce": "Une idée principale, dite lentement. Les pauses font partie de la présentation." },
+      { "id": "o2", "qui": "Le jury", "autre": "Pourquoi avez-vous choisi ce sujet ?", "astuce": "Réponds directement, sans « euh » ni « du coup ». Une raison vraie suffit." },
+      { "id": "o3", "qui": "Le jury", "autre": "Qu'est-ce qui vous semble le plus difficile dans ce travail ?", "astuce": "Admettre une difficulté, c'est solide. Ne finis pas en question : pose ta voix." }
+    ]
+  }
+]

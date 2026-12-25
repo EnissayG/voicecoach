@@ -503,3 +503,18 @@ button.danger:not(.discret){color:#fff;border-color:#a62425;background:#c53031}
 @media(max-width:760px){.masc{width:88px}.heros-image[src*="mascotte/"]{width:104px;top:8px}.fin-serie:has(.masc){grid-template-columns:auto minmax(0,1fr)}.fin-serie>.masc+*+*{grid-column:1/-1}}
 @media(max-width:520px){.score .wrap{grid-template-columns:minmax(0,1fr)}#mascScore{position:absolute;right:14px;top:26px}#mascScore .masc{width:112px;margin:0}}
 @media(prefers-reduced-motion:reduce){.masc,.masc i{animation:none!important}.masc.ecoute{scale:none}}
+
+/* ---------- Bouton des sons ---------- */
+#sons{flex:none;display:grid;place-items:center;width:40px;height:36px;min-height:0;padding:0;border-radius:999px}
+#sons .son-off,#sons[aria-checked=false] .son-on{display:none}#sons[aria-checked=false] .son-off{display:block}
+
+/* ---------- Test avant l'oral ---------- */
+#testChoix:empty{display:none}.test-choix .cartes-ex{margin-top:12px}.carte-ex .carte-texte span strong{display:inline}
+.dims{list-style:none;margin:8px 0 18px;padding:0;display:grid;gap:10px}
+.dims li{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(80px,1fr) 3.2em;gap:12px;align-items:center;font-weight:600;font-size:15px}
+.barre-dim{display:block;height:10px;border-radius:99px;background:var(--line);overflow:hidden}.barre-dim b{display:block;height:100%;border-radius:99px;background:var(--green);transform-origin:left;animation:dim-grandit .8s cubic-bezier(.2,.8,.2,1) both}
+.dims .num{text-align:right}
+@keyframes dim-grandit{from{transform:scaleX(0)}}
+@media(max-width:560px){.dims li{grid-template-columns:minmax(0,1fr) 3.2em}.dims .barre-dim{grid-column:1/-1;order:3}}
+@media(prefers-reduced-motion:reduce){.barre-dim b{animation:none}}
+@media(min-width:761px) and (max-width:1320px){.menu a{padding:0 11px;gap:6px}.menu{gap:2px}#sons{width:36px}}

@@ -106,6 +106,7 @@
     if (!b) return;
     const r = b.d.getBoundingClientRect(), n = b.im ? 10 : 5;
     b.eclatee = true; b.d.classList.add("eclate");
+    if (typeof Sons !== "undefined") Sons.jouer("bulle");
     for (let i = 0; i < n; i++) {
       const g = document.createElement("i"), a = (i + Math.random() * 0.6) / n * 6.28, l = b.t * entre(0.6, 1.1), t = entre(5, 6 + b.t / 8);
       g.className = "goutte";
